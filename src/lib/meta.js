@@ -25,12 +25,12 @@ export function localToday() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// 대시보드 기간: URL from/to 유지, 기본 최근 N일 (baseDate 지정 시 해당 날짜 기준)
+// 대시보드 기간: URL from/to 유지, 기본 오늘 날짜 기준 최근 N일
 export function usePeriod(defaultDays = 30, baseDate = null) {
   const route = useRoute()
   const router = useRouter()
-  const from = computed(() => route.query.from || daysAgo(defaultDays - 1, baseDate || referenceDate.value))
-  const to = computed(() => route.query.to || daysAgo(0, baseDate || referenceDate.value))
+  const from = computed(() => route.query.from || daysAgo(defaultDays - 1, baseDate || localToday()))
+  const to = computed(() => route.query.to || daysAgo(0, baseDate || localToday()))
   function apply(p) {
     router.replace({ query: { ...route.query, from: p.from, to: p.to } })
   }

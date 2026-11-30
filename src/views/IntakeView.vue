@@ -20,8 +20,13 @@ const meta = ref(null)
 const RAW_EXT = ['.eml', '.txt', '.pdf']
 const MAX_BYTES = 20 * 1024 * 1024
 
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 const form = reactive({
-  customer_id: '', reported_part_no: '', occurred_at: '', detection_stage: '',
+  customer_id: '', reported_part_no: '', occurred_at: localToday(), detection_stage: '',
   claimed_defect_qty: '', input_qty: '', reported_lot_no: '', reported_date_code: '', panel_id: '', customer_request: '',
 })
 const rawFile = ref(null)
@@ -34,13 +39,16 @@ const serverError = ref('')
 onMounted(async () => {
   try {
     meta.value = await api('/meta')
-    form.occurred_at = meta.value.reference_date
   } catch (e) {
     reportLoadError(e)
   }
 })
 
-const today = computed(() => meta.value?.reference_date)
+const today = computed(() => {
+  const now = localToday()
+  const refDate = meta.value?.reference_date
+  return refDate && refDate > now ? refDate : now
+})
 const customerOptions = computed(() => (meta.value?.customers || []).map((c) => ({ value: c.customer_id, label: c.customer_name })))
 const productOptions = computed(() => (meta.value?.products || []).map((p) => ({ value: p.part_no, label: `${p.part_no} (${p.spec_id})` })))
 const stageOptions = computed(() => (meta.value?.detection_stages || []).map((s) => ({ value: s.code, label: s.label })))

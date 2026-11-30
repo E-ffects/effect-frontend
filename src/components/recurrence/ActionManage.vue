@@ -111,7 +111,7 @@ const field = 'h-9 w-full rounded-md border bg-card px-3 text-sm shadow-xs focus
 </script>
 
 <template>
-  <section class="rounded-[14px] border bg-card shadow-card p-5">
+  <section v-bind="$attrs" class="rounded-[14px] border bg-card shadow-card p-5">
     <header class="flex flex-wrap items-center gap-2">
       <h3 class="text-[15px] font-bold">대책 관리</h3>
       <span class="text-xs text-muted-foreground">대책 계획을 등록하고, 시행일을 기록하면 효과 검증이 시작됩니다</span>
@@ -129,24 +129,31 @@ const field = 'h-9 w-full rounded-md border bg-card px-3 text-sm shadow-xs focus
       </p>
       <p class="mt-0.5 text-xs text-[#3b404a]">{{ action.description }}</p>
 
-      <h4 class="mt-4 text-xs font-semibold text-muted-foreground">재발 검토 이력</h4>
+      <div class="mt-4 flex items-center justify-between gap-2">
+        <h4 class="text-xs font-semibold text-muted-foreground">
+          재발 검토 이력<span v-if="reviews?.length" class="ml-1 font-normal tabular">({{ reviews.length }}건)</span>
+        </h4>
+        <span v-if="reviews?.length > 5" class="text-[11px] text-muted-foreground">스크롤하여 전체 보기</span>
+      </div>
       <Skeleton v-if="!reviews" class="mt-2 h-16" />
       <p v-else-if="!reviews.length" class="mt-2 rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">이 대책으로 검토된 재발 건이 없습니다.</p>
-      <table v-else class="mt-1 w-full text-xs">
-        <thead class="text-muted-foreground">
-          <tr><th class="py-1.5 text-left font-medium">RMA</th><th class="text-left font-medium">조치 후 생산</th><th class="text-left font-medium">증상 일치</th><th class="text-left font-medium">원인 일치</th><th class="text-left font-medium">판정</th><th class="text-right font-medium">검토일</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in reviews" :key="r.review_id" class="border-t">
-            <td class="py-2"><RouterLink :to="{ path: '/rmas', query: { open: r.rma_id } }" class="font-medium hover:text-primary">{{ r.rma_id }}</RouterLink></td>
-            <td>{{ r.lot_produced_after_action ? '예' : '아니오' }}</td>
-            <td>{{ r.symptom_match ? '일치' : '불일치' }}</td>
-            <td>{{ r.cause_match ? '일치' : '불일치' }}</td>
-            <td><Badge :tone="pick(RECURRENCE, r.verdict).tone">{{ pick(RECURRENCE, r.verdict).label }}</Badge></td>
-            <td class="text-right tabular">{{ fmtDate(r.reviewed_at) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="mt-1.5 max-h-[230px] overflow-y-auto rounded-lg border">
+        <table class="w-full text-xs">
+          <thead class="sticky top-0 z-10 bg-card text-muted-foreground shadow-[inset_0_-1px_0_var(--color-border)]">
+            <tr><th class="px-3 py-2 text-left font-medium">RMA</th><th class="px-2 py-2 text-left font-medium">조치 후 생산</th><th class="px-2 py-2 text-left font-medium">증상 일치</th><th class="px-2 py-2 text-left font-medium">원인 일치</th><th class="px-2 py-2 text-left font-medium">판정</th><th class="px-3 py-2 text-right font-medium">검토일</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in reviews" :key="r.review_id" class="border-t hover:bg-muted/40">
+              <td class="px-3 py-2"><RouterLink :to="{ path: '/rmas', query: { open: r.rma_id } }" class="font-medium hover:text-primary">{{ r.rma_id }}</RouterLink></td>
+              <td class="px-2 py-2">{{ r.lot_produced_after_action ? '예' : '아니오' }}</td>
+              <td class="px-2 py-2">{{ r.symptom_match ? '일치' : '불일치' }}</td>
+              <td class="px-2 py-2">{{ r.cause_match ? '일치' : '불일치' }}</td>
+              <td class="px-2 py-2"><Badge :tone="pick(RECURRENCE, r.verdict).tone">{{ pick(RECURRENCE, r.verdict).label }}</Badge></td>
+              <td class="px-3 py-2 text-right tabular">{{ fmtDate(r.reviewed_at) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
     <p v-else class="mt-3 text-sm text-muted-foreground">위 대책 이력에서 대책을 고르면 계획과 재발 검토 이력이 보입니다.</p>
   </section>

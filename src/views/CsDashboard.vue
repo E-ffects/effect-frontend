@@ -134,24 +134,24 @@ const customerTop5 = computed(() => {
     .map(([label, value]) => ({ key: label, label, value }))
 })
 
-// CS 처리 상태별 분포 (기간 전체 정확한 total 집계: OPEN / RESPONDED / CLOSED)
+// CS 처리 상태별 분포: 처리 완료(CLOSED) 건은 회신 완료(RESPONDED + CLOSED)에 포함해 단계별 완료 현황을 표시
 const statusBreakdown = computed(() => {
   if (!statusTotals.value) return null
-  const defs = [
-    { key: 'OPEN', label: CS_STATUS.OPEN.label, bar: 'bg-sk-red', dot: 'bg-sk-red' },
-    { key: 'RESPONDED', label: CS_STATUS.RESPONDED.label, bar: 'bg-blue-500', dot: 'bg-blue-500' },
-    { key: 'CLOSED', label: CS_STATUS.CLOSED.label, bar: 'bg-emerald-500', dot: 'bg-emerald-500' },
+  const c = statusTotals.value
+  const total = c.OPEN + c.RESPONDED + c.CLOSED
+  const pctOf = (v) => (total ? Math.round((v / total) * 1000) / 10 : 0)
+  const segments = [
+    { key: 'OPEN', label: CS_STATUS.OPEN.label, bar: 'bg-sk-red', value: c.OPEN, pct: pctOf(c.OPEN) },
+    { key: 'RESPONDED', label: '회신 후 대기', bar: 'bg-blue-500', value: c.RESPONDED, pct: pctOf(c.RESPONDED) },
+    { key: 'CLOSED', label: CS_STATUS.CLOSED.label, bar: 'bg-emerald-500', value: c.CLOSED, pct: pctOf(c.CLOSED) },
   ]
-  const counts = statusTotals.value
-  const total = counts.OPEN + counts.RESPONDED + counts.CLOSED
-  return {
-    total,
-    items: defs.map((d) => {
-      const value = counts[d.key] || 0
-      const pct = total ? Math.round((value / total) * 1000) / 10 : 0
-      return { ...d, value, pct }
-    }),
-  }
+  const respondedAll = c.RESPONDED + c.CLOSED
+  const items = [
+    { key: 'OPEN', label: `${CS_STATUS.OPEN.label} (미회신)`, bar: 'bg-sk-red', dot: 'bg-sk-red', value: c.OPEN, pct: pctOf(c.OPEN), filterStatus: 'OPEN' },
+    { key: 'RESPONDED', label: CS_STATUS.RESPONDED.label, bar: 'bg-blue-500', dot: 'bg-blue-500', value: respondedAll, pct: pctOf(respondedAll), filterStatus: 'RESPONDED' },
+    { key: 'CLOSED', label: CS_STATUS.CLOSED.label, bar: 'bg-emerald-500', dot: 'bg-emerald-500', value: c.CLOSED, pct: pctOf(c.CLOSED), filterStatus: 'CLOSED' },
+  ]
+  return { total, segments, items }
 })
 </script>
 
@@ -244,12 +244,12 @@ const statusBreakdown = computed(() => {
             </div>
             <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
               <div
-                v-for="it in statusBreakdown.items"
+                v-for="it in statusBreakdown.segments"
                 :key="it.key"
                 :class="it.bar"
                 class="h-full transition-all duration-300"
                 :style="{ width: `${it.pct}%` }"
-                :title="`${it.label}: ${it.value}건 (${it.pct}%)`"
+                :title="`${it.label}: ${it.value.toLocaleString()}건 (${it.pct}%)`"
               />
             </div>
           </div>

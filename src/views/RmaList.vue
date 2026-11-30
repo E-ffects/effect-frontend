@@ -86,10 +86,12 @@ watch(
   { immediate: true, deep: true },
 )
 
-// URL 조건 → API 조건. CS는 QUALITY 전용 조건(심각도·재발, 심각도 정렬)을 빼고 보낸다
+// URL 조건 → API 조건. 오늘 날짜 이후(미래) 데이터는 제외하고, CS는 QUALITY 전용 조건(심각도·재발, 심각도 정렬)을 빼고 보낸다
 function apiQuery(query) {
   const q = { ...query }
   delete q.open
+  const today = localToday()
+  if (!q.to || q.to > today) q.to = today
   if (!quality.value) {
     QUALITY_ONLY.forEach((k) => delete q[k])
     if (q.sort) q.sort = String(q.sort).split(',').filter((x) => !x.startsWith('severity')).join(',') || undefined

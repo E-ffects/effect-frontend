@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { CalendarDays } from 'lucide-vue-next'
 import Button from './Button.vue'
 import { daysAgo } from '@/lib/api'
+import { localToday } from '@/lib/meta'
 
 // block: 필터 칸에 맞춰 너비를 채운다 · clearable: 기간을 비울 수 있다 (비면 placeholder 표시)
 const props = defineProps({
@@ -26,8 +27,9 @@ watch(open, (v) => {
 })
 
 function quick(n) {
-  draftTo.value = daysAgo(0, props.baseDate || undefined)
-  draftFrom.value = daysAgo(n - 1, props.baseDate || undefined)
+  const base = props.baseDate || localToday()
+  draftTo.value = daysAgo(0, base)
+  draftFrom.value = daysAgo(n - 1, base)
 }
 
 function apply() {

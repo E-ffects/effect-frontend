@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
     @drop.prevent="onDrop"
   >
     <div ref="core" class="absolute left-1/2 top-8 z-[1] -ml-9 size-[72px] rounded-full bg-[#f0f2f5] will-change-transform">
-      <i ref="g" class="absolute inset-0 scale-0 rounded-full bg-[#1f9d6b] will-change-transform" />
+      <i ref="g" class="absolute inset-0 rounded-full bg-[#1f9d6b] will-change-transform" style="transform: scale(0)" />
       <svg ref="ring" viewBox="0 0 72 72" fill="none" stroke-width="3" stroke-linecap="round" class="absolute inset-0 size-full -rotate-90 opacity-0">
         <circle cx="36" cy="36" r="33" stroke="#e1e4e9" />
         <circle ref="arc" cx="36" cy="36" r="33" stroke="#111" style="stroke-dashoffset: 207.35" />

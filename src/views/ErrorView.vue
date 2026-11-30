@@ -24,8 +24,11 @@ const info = computed(
     <p class="text-sm font-medium text-muted-foreground">{{ code }} {{ info.title }}</p>
     <h1 class="text-xl font-semibold">{{ info.msg }}</h1>
     <div class="mt-2 flex gap-2">
-      <Button variant="outline" @click="router.back()">이전 화면</Button>
-      <Button @click="router.push(auth.token ? homePath() : '/login')">대시보드로</Button>
+      <Button v-if="code === '403'" @click="router.push('/login')">로그인 화면으로 돌아가기</Button>
+      <template v-else>
+        <Button variant="outline" @click="router.back()">이전 화면</Button>
+        <Button @click="router.push(auth.token ? homePath() : '/login')">{{ auth.token ? '대시보드로' : '로그인 화면으로 돌아가기' }}</Button>
+      </template>
     </div>
   </div>
 </template>

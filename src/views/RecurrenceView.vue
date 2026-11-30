@@ -17,7 +17,8 @@ import { removeAlert, reportLoadError, starAlert, toast } from '@/lib/state'
 // SCR-RCR-001 알림 · 재발 관리
 const route = useRoute()
 const router = useRouter()
-const TABS = ['전체', '즐겨찾기', '고위험', '재발 의심', '확산형', '급증', '반복 재발']
+const CASE_ALERT_TYPES = ['재발 검토 요청', '원인 확인 요청']
+const TABS = ['전체', '즐겨찾기', '재발 검토 요청', '원인 확인 요청', '고위험', '재발 의심', '확산형', '급증', '반복 재발']
 const tab = computed(() => route.query.tab || '전체')
 const alerts = ref(null)
 const actions = ref(null) // Spring GET /recurrence/actions 의 content.items (조사별 대책)
@@ -105,6 +106,10 @@ async function readAll() {
 
 async function openAlert(a) {
   await api(`/alerts/${a.id}/read`, { method: 'POST' })
+  if (CASE_ALERT_TYPES.includes(a.type) && a.rma_id) {
+    router.push(`/rmas/${a.rma_id}/case`)
+    return
+  }
   if (['고위험', '재발 의심', '확산형'].includes(a.type)) {
     router.push({ path: '/rmas', query: { open: a.rma_id } })
     return
@@ -141,8 +146,8 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
     <Card title="알림 센터" :padded="false" class="row-span-2">
       <!-- 카드 높이는 오른쪽 열(추이 + 대책 이력)에 맞추고, 목록은 남는 높이를 채운 뒤 안에서 스크롤 -->
       <div class="flex h-full flex-col">
-      <!-- 탭: 한 줄 밑줄형 (v4). 건수 배지는 글자 위에 겹쳐 띄워 폭을 차지하지 않는다 — 건수가 생겨도 탭이 밀리지 않음 -->
-      <nav class="mt-2 flex justify-between border-b px-2" aria-label="알림 종류">
+      <!-- 탭: 한 줄 밑줄형 (v4). 유형이 많아도 가로 스크롤로 깨지지 않고 건수 배지가 겹치지 않게 한다 -->
+      <nav class="mt-2 flex items-center gap-0.5 overflow-x-auto border-b px-2 pt-1" aria-label="알림 종류">
         <button
           v-for="t in TABS"
           :key="t"
@@ -268,11 +273,13 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
   <Card title="판정 및 알림 기준" class="mt-4">
     <div class="grid grid-cols-1 gap-6 text-xs text-muted-foreground md:grid-cols-2">
       <ul class="list-disc space-y-1 pl-4">
+        <li><b class="text-foreground">재발 검토 요청</b>: AI가 재발 또는 확산형 재발을 제안한 경우 → 벨 + 토스트</li>
+        <li><b class="text-foreground">원인 확인 요청</b>: 분석 결과가 원인 확인 대기 상태인 경우 → 벨 + 토스트</li>
         <li><b class="text-foreground">재발 의심</b>: 대책 완료 이후(발생일 기준) 같은 제품, 같은 불량 유형 RMA 발생 → 벨 + 토스트</li>
         <li><b class="text-foreground">확산형 재발 의심</b>: 대책 이후 다른 제품이지만 같은 설비, 같은 유형 발생 → 벨 + 토스트</li>
-        <li><b class="text-foreground">고위험</b>: 심각도 CRITICAL RMA 접수 → 벨 + 토스트</li>
       </ul>
       <ul class="list-disc space-y-1 pl-4">
+        <li><b class="text-foreground">고위험</b>: 심각도 CRITICAL RMA 접수 → 벨 + 토스트</li>
         <li><b class="text-foreground">급증</b>: 같은 제품, 유형 30일 내 3건 이상 증가 → 벨</li>
         <li><b class="text-foreground">반복 재발</b>: 같은 패턴 재발 2회 이상 → 벨</li>
         <li>재발여부의 최종 확정은 품질관리자가 RMA 상세에서 합니다.</li>

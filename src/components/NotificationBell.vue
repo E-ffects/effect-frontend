@@ -13,7 +13,8 @@ const open = ref(false)
 const items = ref([])
 const unread = ref(0)
 const root = ref(null)
-const TOAST_TYPES = ['고위험', '재발 의심', '확산형']
+const CASE_ALERT_TYPES = ['재발 검토 요청', '원인 확인 요청']
+const TOAST_TYPES = ['고위험', '재발 의심', '확산형', ...CASE_ALERT_TYPES]
 let lastMaxId = null
 let lastUnread = null
 let timer
@@ -160,8 +161,9 @@ async function markRead(a) {
     return
   }
   load()
-  // RMA 대상 → 목록 행 펼침 / 패턴 대상(급증·반복 재발) → 알림·재발 관리
-  if (TOAST_TYPES.includes(a.type)) router.push({ path: '/rmas', query: { open: a.rma_id } })
+  // RMA 케이스 직접 이동(재발 검토 요청·원인 확인 요청) / RMA 목록 펼침 / 패턴·대책 대상(급증·반복 재발)
+  if (CASE_ALERT_TYPES.includes(a.type) && a.rma_id) router.push(`/rmas/${a.rma_id}/case`)
+  else if (TOAST_TYPES.includes(a.type)) router.push({ path: '/rmas', query: { open: a.rma_id } })
   else router.push({ path: '/quality/recurrence', query: { recurId: a.recur_id } })
 }
 

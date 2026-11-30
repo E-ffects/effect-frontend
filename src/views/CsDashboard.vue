@@ -45,29 +45,23 @@ watch(
   async () => {
     data.value = null
     periodRmas.value = null
+    waiting.value = null
     try {
-      const [csRes, listRes] = await Promise.all([
+      const [csRes, listRes, waitRes] = await Promise.all([
         api('/dashboard/cs', { query: { from: from.value, to: to.value } }),
         api('/rmas', { query: { from: from.value, to: to.value, page: 1, size: 100 } }).catch(() => ({ items: [] })),
+        api('/rmas', { query: { from: from.value, to: to.value, status: 'OPEN', sort: 'opened_at:desc', page: 1, size: 50 } }).catch(() => ({ items: [], total: 0 })),
       ])
       data.value = csRes
       periodRmas.value = listRes?.items || []
+      waiting.value = waitRes || { items: [], total: 0 }
     } catch (e) {
       reportLoadError(e)
+      waiting.value = { items: [], total: 0 }
     }
   },
   { immediate: true },
 )
-
-async function loadWaiting() {
-  try {
-    waiting.value = await api('/rmas', { query: { status: 'OPEN', sort: 'opened_at:asc', page: 1, size: 50 } })
-  } catch (e) {
-    reportLoadError(e)
-    waiting.value = { items: [], total: 0 }
-  }
-}
-loadWaiting()
 
 // 오늘 날짜부터 접수일까지 지난 날 수
 const elapsed = (openedAt) => Math.max(0, Math.round((new Date(todayStr) - new Date(String(openedAt).slice(0, 10))) / 86400000))
@@ -266,11 +260,11 @@ const statusBreakdown = computed(() => {
     </template>
 
     <template #rmaStatus>
-      <Card :title="titles.rmaStatus" description="아직 고객에게 회신하지 않은 건, 오래된 순" :padded="false">
+      <Card :title="titles.rmaStatus" description="선택 기간 내 아직 고객에게 회신하지 않은 건, 최신 순" :padded="false">
         <template #actions>
           <button
             type="button" class="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-            @click="toList({ status: 'OPEN', sort: 'opened_at:asc' })"
+            @click="toList({ from, to, status: 'OPEN', sort: 'opened_at:desc' })"
           >전체 {{ waiting?.total ?? '' }}건 보기<ChevronRight class="size-3.5" /></button>
         </template>
         <div class="overflow-x-auto px-5 pb-4 pt-1">

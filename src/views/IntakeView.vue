@@ -321,7 +321,7 @@ const optCls = 'font-normal text-muted-foreground'
           :check="setRaw"
           :error="!!err('raw_file')"
           title="원문 파일을 끌어다 놓거나 눌러서 고르세요"
-          hint="고객 메일(.eml) 권장"
+          hint="고객 메일(.eml) · 고객 원문(.txt) 권장"
           @finished="rawShown = true"
         />
         <div v-else-if="rawFile" class="rounded-lg border bg-muted/40">

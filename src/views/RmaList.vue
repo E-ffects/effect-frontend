@@ -9,7 +9,7 @@ import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import PageHead from '@/components/PageHead.vue'
 import { api, fmtDate, saveFile } from '@/lib/api'
-import { useMeta } from '@/lib/meta'
+import { localToday, useMeta } from '@/lib/meta'
 import { auth, toast } from '@/lib/state'
 import { CS_STATUS, LEVEL_TONE, pick, RECURRENCE } from '@/lib/caseLabels'
 
@@ -193,15 +193,19 @@ function setSize(s) {
   router.push({ query: q })
 }
 
+const todayStr = localToday()
+const elapsedDays = (openedAt) => Math.max(0, Math.round((new Date(todayStr) - new Date(String(openedAt).slice(0, 10))) / 86400000))
+
 const pages = computed(() => (data.value ? Math.max(1, Math.ceil(data.value.total / data.value.size)) : 1))
 // 열 너비 비율 (표 고정 레이아웃). key = Spring 정렬 키, quality = QUALITY에게만 보이는 열
 const ALL_COLUMNS = [
   { key: 'rma_id', label: 'RMA ID', w: '9%' }, { key: 'opened_at', label: '접수일', w: '8%' },
-  { key: 'reported_part_no', label: '제품', w: '11%' }, { key: 'detection_stage', label: '발견 단계', w: '10%' },
-  { key: 'major_name', label: '불량 유형', w: '11%' }, { key: 'minor_name', label: '소분류', w: '11%' },
-  { key: 'classification_status', label: '분류 상태', w: '8%' }, { key: 'claimed_defect_qty', label: '수량', w: '6%' },
+  { key: 'reported_part_no', label: '제품', w: '10%' }, { key: 'detection_stage', label: '발견 단계', w: '9%' },
+  { key: 'major_name', label: '불량 유형', w: '10%' }, { key: 'minor_name', label: '소분류', w: '10%' },
+  { key: 'classification_status', label: '분류 상태', w: '8%' }, { key: 'claimed_defect_qty', label: '수량', w: '5%' },
   { key: 'analysis_level', label: '수준', w: '5%' }, { key: 'severity', label: '심각도', w: '6%', quality: true },
-  { key: 'cs_status', label: '처리 상태', w: '8%' }, { key: null, label: '재발', w: '9%', quality: true },
+  { key: 'cs_status', label: '처리 상태', w: '7%' }, { key: null, label: '경과', w: '6%' },
+  { key: null, label: '재발', w: '7%', quality: true },
 ]
 const columns = computed(() => ALL_COLUMNS.filter((c) => !c.quality || quality.value))
 const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
@@ -301,6 +305,10 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
           <td class="px-3 py-2.5"><Badge v-if="r.analysis_level" :tone="LEVEL_TONE[r.analysis_level]">{{ r.analysis_level }}</Badge><span v-else class="text-muted-foreground">—</span></td>
           <td v-if="quality" class="px-3 py-2.5"><Badge v-if="r.severity != null" :tone="severityTone(r.severity)">{{ r.severity }}</Badge><span v-else class="text-muted-foreground">—</span></td>
           <td class="px-3 py-2.5"><Badge :tone="pick(CS_STATUS, r.cs_status).tone">{{ pick(CS_STATUS, r.cs_status).label }}</Badge></td>
+          <td class="px-3 py-2.5 tabular" :class="r.cs_status !== 'CLOSED' && elapsedDays(r.opened_at) > 7 ? 'font-medium text-orange-600' : ''">
+            <template v-if="r.cs_status !== 'CLOSED'">{{ elapsedDays(r.opened_at) }}일</template>
+            <span v-else class="text-muted-foreground">—</span>
+          </td>
           <td v-if="quality" class="px-3 py-2.5">
             <span v-if="r.recurrence_verdict" class="inline-flex flex-wrap items-center gap-1">
               <Badge :tone="pick(RECURRENCE, r.recurrence_verdict).tone">{{ pick(RECURRENCE, r.recurrence_verdict).label }}</Badge>

@@ -322,7 +322,7 @@ defineExpose({ collapse: () => (pinned.value = false) })
         >
           <article
             :class="[layout(a).muted ? '[&>*]:opacity-0' : '', !expanded && layout(a).depth === 0 && laidOut.length > 1 ? 'cursor-pointer' : '']"
-            class="select-none overflow-hidden rounded-xl border bg-card shadow-[0_1px_3px_rgb(16_24_40/0.06)] [&>*]:transition-opacity [&>*]:duration-200"
+            class="select-none overflow-hidden rounded-xl border bg-card shadow-card [&>*]:transition-opacity [&>*]:duration-200"
             @click.capture="onCardClick"
           >
             <AlertItem :alert="a" @open="(x) => emit('open', x)" @star="(x) => emit('star', x)" @remove="(x) => dismiss(x, 1)" />

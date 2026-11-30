@@ -11,7 +11,7 @@ import { aiState } from '@/lib/state'
 
 // ④ AI 주요 이슈 요약은 집계와 별도로 불러온다 (실패해도 이 영역만 "AI 일시 불가")
 // link: AI INSIGHT에서 바로 이동할 곳 { label, to } (품질: 불량 패턴 분석, 고객대응: RMA 상세)
-const props = defineProps({ title: String, tagline: String, from: String, to: String, prev: Array, summaryPath: String, editing: Boolean, link: Object, crumb: { type: Boolean, default: true } })
+const props = defineProps({ title: String, tagline: String, from: String, to: String, baseDate: String, prev: Array, summaryPath: String, editing: Boolean, link: Object, crumb: { type: Boolean, default: true } })
 const meta = useMeta()
 defineEmits(['apply', 'edit'])
 
@@ -61,7 +61,7 @@ const source = computed(() => (aiState.provider?.startsWith('gemini') ? 'Gemini 
       {{ tagline }}<span v-if="prev" class="text-[#6f7684]">, 직전 대비 비교 기간 {{ prev[0] }} ~ {{ prev[1] }}</span>
     </template>
     <template #actions>
-      <DateRange :from="from" :to="to" @apply="$emit('apply', $event)" />
+      <DateRange :from="from" :to="to" :base-date="baseDate" @apply="$emit('apply', $event)" />
       <Button variant="outline" size="sm" :disabled="editing" @click="$emit('edit')"><Settings2 class="size-3.5" />위젯 편집</Button>
     </template>
   </PageHead>

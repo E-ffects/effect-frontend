@@ -11,14 +11,15 @@ import KpiCard from '@/components/KpiCard.vue'
 import KpiSection from '@/components/KpiSection.vue'
 import TrendWidget from '@/components/TrendWidget.vue'
 import WidgetBoard from '@/components/WidgetBoard.vue'
-import { api, fmtDate, fmtWon, referenceDate } from '@/lib/api'
-import { usePeriod } from '@/lib/meta'
+import { api, fmtDate, fmtWon } from '@/lib/api'
+import { localToday, usePeriod } from '@/lib/meta'
 import { reportLoadError } from '@/lib/state'
 import { CS_STATUS, LEVEL_TONE, pick } from '@/lib/caseLabels'
 
 // 고객대응 대시보드 (Spring GET /api/dashboard/cs + /api/dashboard/trend + /api/rmas, CS 전용)
 const router = useRouter()
-const { from, to, apply } = usePeriod(30)
+const todayStr = localToday()
+const { from, to, apply } = usePeriod(30, todayStr)
 const data = ref(null)
 const periodRmas = ref(null)
 const waiting = ref(null)
@@ -68,8 +69,8 @@ async function loadWaiting() {
 }
 loadWaiting()
 
-// 기준일부터 접수일까지 지난 날 수
-const elapsed = (openedAt) => Math.max(0, Math.round((new Date(referenceDate.value) - new Date(String(openedAt).slice(0, 10))) / 86400000))
+// 오늘 날짜부터 접수일까지 지난 날 수
+const elapsed = (openedAt) => Math.max(0, Math.round((new Date(todayStr) - new Date(String(openedAt).slice(0, 10))) / 86400000))
 const toList = (query) => router.push({ path: '/rmas', query })
 
 // CS 성과 KPI 1: 처리 완료율
@@ -140,6 +141,7 @@ const statusBreakdown = computed(() => {
     :crumb="false"
     :from="from"
     :to="to"
+    :base-date="todayStr"
     :editing="editing"
     @apply="apply"
     @edit="editing = true"
@@ -204,7 +206,7 @@ const statusBreakdown = computed(() => {
       <Card :title="titles.customerTop5" class="h-full">
         <Skeleton v-if="!customerTop5" class="h-44" />
         <p v-else-if="!customerTop5.length" class="py-12 text-center text-sm text-muted-foreground">선택한 기간에 접수된 RMA가 없습니다</p>
-        <BarList v-else :items="customerTop5" @select="(it) => toList({ from, to, q: it.key })" />
+        <BarList v-else :items="customerTop5" label-width="7.5rem" @select="(it) => toList({ from, to, q: it.key })" />
       </Card>
     </template>
 

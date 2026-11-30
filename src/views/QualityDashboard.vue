@@ -83,7 +83,7 @@ function scrollToRepeat() {
     </template>
   </KpiSection>
 
-  <p v-if="data && !data.kpis.total_rma.value" class="mb-4 rounded-lg border bg-card px-4 py-6 text-center text-sm text-muted-foreground">선택한 기간에 등록된 RMA가 없습니다</p>
+  <p v-if="data && !data.kpis.total_rma.value" class="mb-4 rounded-[14px] border bg-card shadow-card px-4 py-6 text-center text-sm text-muted-foreground">선택한 기간에 등록된 RMA가 없습니다</p>
 
   <WidgetBoard v-model:editing="editing" dashboard="quality" :titles="titles">
     <template #defectTop5>

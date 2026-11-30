@@ -126,7 +126,7 @@ async function reject() {
       enter-active-class="transition-[opacity,translate,filter] duration-[220ms] ease-[var(--ease-out)]"
       leave-active-class="transition-[opacity,translate,filter] duration-[220ms] ease-[var(--ease-out)]"
     >
-      <div v-if="showCard" class="rounded-xl bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-black/5">
+      <div v-if="showCard" class="rounded-xl border bg-card p-4 shadow-card">
         <header class="mb-2.5 flex items-center gap-2">
           <ShieldCheck class="size-4 shrink-0 text-primary" aria-hidden="true" />
           <h3 class="text-[15px] font-bold">{{ isL3 ? '원인 확정 승인' : '원인 확인' }}</h3>

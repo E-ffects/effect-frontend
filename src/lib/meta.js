@@ -19,12 +19,18 @@ export function useMeta() {
   return meta
 }
 
-// 대시보드 기간: URL from/to 유지, 기본 최근 N일
-export function usePeriod(defaultDays = 30) {
+// 브라우저 기준 오늘 날짜 (YYYY-MM-DD)
+export function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// 대시보드 기간: URL from/to 유지, 기본 최근 N일 (baseDate 지정 시 해당 날짜 기준)
+export function usePeriod(defaultDays = 30, baseDate = null) {
   const route = useRoute()
   const router = useRouter()
-  const from = computed(() => route.query.from || daysAgo(defaultDays - 1))
-  const to = computed(() => route.query.to || daysAgo(0))
+  const from = computed(() => route.query.from || daysAgo(defaultDays - 1, baseDate || referenceDate.value))
+  const to = computed(() => route.query.to || daysAgo(0, baseDate || referenceDate.value))
   function apply(p) {
     router.replace({ query: { ...route.query, from: p.from, to: p.to } })
   }

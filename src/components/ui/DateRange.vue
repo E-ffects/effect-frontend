@@ -6,7 +6,7 @@ import { daysAgo } from '@/lib/api'
 
 // block: 필터 칸에 맞춰 너비를 채운다 · clearable: 기간을 비울 수 있다 (비면 placeholder 표시)
 const props = defineProps({
-  from: String, to: String, maxDays: { type: Number, default: 366 },
+  from: String, to: String, baseDate: String, maxDays: { type: Number, default: 366 },
   block: Boolean, clearable: Boolean, placeholder: { type: String, default: '기간 전체' }, align: { type: String, default: 'right' },
 })
 const emit = defineEmits(['apply'])
@@ -26,8 +26,8 @@ watch(open, (v) => {
 })
 
 function quick(n) {
-  draftTo.value = daysAgo(0)
-  draftFrom.value = daysAgo(n - 1)
+  draftTo.value = daysAgo(0, props.baseDate || undefined)
+  draftFrom.value = daysAgo(n - 1, props.baseDate || undefined)
 }
 
 function apply() {

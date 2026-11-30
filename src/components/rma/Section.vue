@@ -3,7 +3,7 @@ defineProps({ no: String, title: String, note: String })
 </script>
 
 <template>
-  <section class="rounded-lg border bg-card p-4">
+  <section class="rounded-[14px] border bg-card shadow-card p-4">
     <header class="mb-3 flex items-center gap-2">
       <span v-if="no" class="flex size-5 items-center justify-center rounded-full bg-muted text-[12px] font-semibold text-muted-foreground">{{ no }}</span>
       <h4 class="text-sm font-semibold">{{ title }}</h4>

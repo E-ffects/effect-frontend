@@ -22,29 +22,33 @@ const fill = (it) => TONES[props.tone][it.value === max.value ? 0 : 1]
 </script>
 
 <template>
-  <!-- 카드 높이가 내용보다 크면 행 간격을 넓혀 빈칸 없이 채운다 -->
-  <div
-    class="grid h-full content-between items-center gap-x-4 gap-y-4"
-    :style="{ gridTemplateColumns: `fit-content(${labelWidth}) minmax(0,1fr) auto` }"
-  >
-    <button
-      v-for="it in items"
-      :key="it.key"
-      class="group col-span-3 grid grid-cols-subgrid items-center rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-      :title="`${it.label} ${it.value.toLocaleString()}${unit}`"
-      @click="$emit('select', it)"
+  <!-- 카드 높이가 내용보다 크면 행 간격을 넓혀 빈칸 없이 채운다. 좁은 카드에서도 막대·눈금이 겹치지 않게 컨테이너 쿼리 적용 -->
+  <div class="@container h-full">
+    <div
+      class="grid h-full content-between items-center gap-x-3 gap-y-4"
+      :style="{ gridTemplateColumns: `fit-content(min(42%, ${labelWidth})) minmax(4.5rem, 1fr) auto` }"
     >
-      <span class="min-w-0">
-        <span class="block truncate text-xs text-[#4b5260] group-hover:text-foreground">{{ it.label }}</span>
-        <span v-if="$slots.extra" class="mt-1 flex items-center gap-1.5"><slot name="extra" :item="it" /></span>
-      </span>
-      <span class="h-[11px] overflow-hidden rounded bg-chart-track">
-        <span :class="fill(it)" class="block h-full rounded transition-[width,filter] duration-500 ease-out group-hover:brightness-90" :style="{ width: (it.value / max) * 100 + '%' }" />
-      </span>
-      <span class="min-w-[3.5rem] text-right text-xs font-semibold tabular">{{ it.value.toLocaleString() }}<small class="ml-0.5 font-normal text-chart-label">{{ unit }}</small></span>
-    </button>
-    <div v-if="axis && items.length" class="col-start-2 -mt-1 flex justify-between text-[12px] text-chart-label tabular">
-      <span>0</span><span>{{ Math.round(max / 2) }}</span><span>{{ max }}{{ unit }}</span>
+      <button
+        v-for="it in items"
+        :key="it.key"
+        class="group col-span-3 grid grid-cols-subgrid items-center rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        :title="`${it.label} ${it.value.toLocaleString()}${unit}`"
+        @click="$emit('select', it)"
+      >
+        <span class="min-w-0">
+          <span class="block truncate text-xs text-[#4b5260] group-hover:text-foreground">{{ it.label }}</span>
+          <span v-if="$slots.extra" class="mt-1 flex items-center gap-1.5"><slot name="extra" :item="it" /></span>
+        </span>
+        <span class="h-[11px] min-w-0 overflow-hidden rounded bg-chart-track">
+          <span :class="fill(it)" class="block h-full rounded transition-[width,filter] duration-500 ease-out group-hover:brightness-90" :style="{ width: (it.value / max) * 100 + '%' }" />
+        </span>
+        <span class="min-w-[2.75rem] whitespace-nowrap text-right text-xs font-semibold tabular">{{ it.value.toLocaleString() }}<small class="ml-0.5 font-normal text-chart-label">{{ unit }}</small></span>
+      </button>
+      <div v-if="axis && items.length" class="col-start-2 -mt-1 flex items-center justify-between gap-1.5 whitespace-nowrap text-[11px] text-chart-label tabular">
+        <span>0</span>
+        <span class="hidden @[260px]:inline">{{ Math.round(max / 2) }}</span>
+        <span>{{ max }}{{ unit }}</span>
+      </div>
     </div>
   </div>
 </template>

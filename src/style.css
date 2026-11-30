@@ -38,9 +38,9 @@ body {
   --color-accent: #f3f4f6;
   --color-destructive: #dc2626;
 
-  /* 카드 입체감: 가까운 그림자(윤곽) + 먼 그림자(떠 있는 느낌), 푸른 배경에 맞춰 약한 파랑 기운 */
-  --shadow-card: 0 0 0 1px rgb(30 80 150 / 0.05), 0 1px 1px rgb(16 42 90 / 0.04), 0 2px 5px rgb(16 42 90 / 0.05), 0 10px 18px -6px rgb(16 42 90 / 0.1), 0 28px 44px -18px rgb(30 80 150 / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.95);
-  --shadow-card-hover: 0 0 0 1px rgb(30 80 150 / 0.08), 0 2px 3px rgb(16 42 90 / 0.05), 0 6px 10px rgb(16 42 90 / 0.07), 0 16px 26px -8px rgb(16 42 90 / 0.14), 0 36px 56px -20px rgb(30 80 150 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.95);
+  /* 카드 입체감: QA·CS 전 화면의 모든 박스·KPI 카드에 동일한 그림자 깊이 적용 */
+  --shadow-card: 0 1px 2px rgb(16 42 90 / 0.05), 0 6px 16px -4px rgb(30 80 150 / 0.1), 0 16px 32px -14px rgb(30 80 150 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.92);
+  --shadow-card-hover: 0 2px 4px rgb(16 42 90 / 0.06), 0 10px 22px -6px rgb(30 80 150 / 0.14), 0 22px 40px -16px rgb(30 80 150 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.95);
 
   /* 가독성: 작은 글자 단계를 한 단계씩 키우고 줄 간격을 넉넉하게 */
   --text-xs: 0.8125rem; /* 13px (기본 12px) */
@@ -101,8 +101,10 @@ body {
 /* 박스(카드)는 어느 화면에서든 같은 입체감: 흰 면 + 윗 모서리 하이라이트 + 겹겹의 그림자.
    모서리가 둥근 큰 박스(14px·xl)만 대상이고, 점선 빈 상태·모달·드롭다운처럼 자기 그림자가 있는 것은 건드리지 않는다 */
 @layer components {
-  .bg-card:where(.rounded-\[14px\], .rounded-xl):not(.border-dashed) {
+  :where(.bg-card, .bg-perf):where(.rounded-\[14px\], .rounded-xl):not(.border-dashed) {
     box-shadow: var(--shadow-card);
+  }
+  .bg-card:where(.rounded-\[14px\], .rounded-xl):not(.border-dashed) {
     border-color: rgb(30 80 150 / 0.09);
   }
 }

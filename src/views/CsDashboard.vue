@@ -22,6 +22,7 @@ const todayStr = localToday()
 const { from, to, apply } = usePeriod(30, todayStr)
 const data = ref(null)
 const periodRmas = ref(null)
+const statusTotals = ref(null)
 const waiting = ref(null)
 const editing = ref(false)
 
@@ -64,16 +65,25 @@ watch(
     const t = to.value
     data.value = null
     periodRmas.value = null
+    statusTotals.value = null
     waiting.value = null
     try {
-      const [csRes, allRmas, waitRes] = await Promise.all([
+      const [csRes, allRmas, waitRes, openRes, respRes, closedRes] = await Promise.all([
         api('/dashboard/cs', { query: { from: f, to: t } }),
         fetchAllPeriodRmas(f, t),
         api('/rmas', { query: { from: f, to: t, status: 'OPEN', sort: 'opened_at:desc', page: 1, size: 50 } }).catch(() => ({ items: [], total: 0 })),
+        api('/rmas', { query: { from: f, to: t, status: 'OPEN', page: 1, size: 1 } }).catch(() => ({ total: 0 })),
+        api('/rmas', { query: { from: f, to: t, status: 'RESPONDED', page: 1, size: 1 } }).catch(() => ({ total: 0 })),
+        api('/rmas', { query: { from: f, to: t, status: 'CLOSED', page: 1, size: 1 } }).catch(() => ({ total: 0 })),
       ])
       if (seq !== loadSeq) return
       data.value = csRes
       periodRmas.value = allRmas
+      statusTotals.value = {
+        OPEN: openRes?.total || 0,
+        RESPONDED: respRes?.total || 0,
+        CLOSED: closedRes?.total || 0,
+      }
       waiting.value = waitRes || { items: [], total: 0 }
     } catch (e) {
       if (seq !== loadSeq) return
@@ -124,20 +134,16 @@ const customerTop5 = computed(() => {
     .map(([label, value]) => ({ key: label, label, value }))
 })
 
-// CS 처리 상태별 분포 (CS_STATUS 실제 키: OPEN / RESPONDED / CLOSED)
+// CS 처리 상태별 분포 (기간 전체 정확한 total 집계: OPEN / RESPONDED / CLOSED)
 const statusBreakdown = computed(() => {
-  if (!periodRmas.value) return null
+  if (!statusTotals.value) return null
   const defs = [
     { key: 'OPEN', label: CS_STATUS.OPEN.label, bar: 'bg-sk-red', dot: 'bg-sk-red' },
     { key: 'RESPONDED', label: CS_STATUS.RESPONDED.label, bar: 'bg-blue-500', dot: 'bg-blue-500' },
     { key: 'CLOSED', label: CS_STATUS.CLOSED.label, bar: 'bg-emerald-500', dot: 'bg-emerald-500' },
   ]
-  const counts = { OPEN: 0, RESPONDED: 0, CLOSED: 0 }
-  for (const r of periodRmas.value) {
-    const st = r.cs_status || 'OPEN'
-    counts[st] = (counts[st] || 0) + 1
-  }
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const counts = statusTotals.value
+  const total = counts.OPEN + counts.RESPONDED + counts.CLOSED
   return {
     total,
     items: defs.map((d) => {
@@ -234,7 +240,7 @@ const statusBreakdown = computed(() => {
           <div>
             <div class="mb-1.5 flex items-baseline justify-between text-xs text-muted-foreground">
               <span>기간 내 전체</span>
-              <span class="font-semibold text-foreground tabular">총 {{ statusBreakdown.total }}건</span>
+              <span class="font-semibold text-foreground tabular">총 {{ statusBreakdown.total.toLocaleString() }}건</span>
             </div>
             <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
               <div
@@ -263,7 +269,7 @@ const statusBreakdown = computed(() => {
                   {{ it.label }}
                 </span>
                 <span class="tabular">
-                  <b class="font-semibold text-foreground">{{ it.value }}건</b>
+                  <b class="font-semibold text-foreground">{{ it.value.toLocaleString() }}건</b>
                   <span class="ml-1 text-muted-foreground">({{ it.pct }}%)</span>
                 </span>
               </div>

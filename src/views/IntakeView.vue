@@ -69,6 +69,87 @@ const valid = computed(() => !Object.values(errors.value).some(Boolean))
 const ext = (name) => name.slice(name.lastIndexOf('.')).toLowerCase()
 // 원문 파일: 확인을 통과하면 true (FileDrop이 첨부 움직임을 보여 준 뒤 미리보기로 바뀐다)
 const rawShown = ref(false)
+// 원문(.eml/.txt)에서 메타 목록 및 패턴을 대조해 비어 있는 폼 항목을 자동 채움
+function autofillFromRaw(text) {
+  if (!text || !meta.value) return
+  const filled = []
+  const put = (key, val, label) => {
+    if (!val || String(form[key]).trim()) return
+    form[key] = String(val)
+    filled.push(label)
+  }
+
+  // 1) 고객사: 이름(긴 순) → ID/코드(예: S04, A10) 매칭
+  const customers = [...(meta.value.customers || [])].sort((a, b) => (b.customer_name?.length || 0) - (a.customer_name?.length || 0))
+  const matchedCustomer =
+    customers.find((c) => c.customer_name && text.includes(c.customer_name)) ||
+    customers.find((c) => {
+      const code = (c.customer_id || '').replace(/^CUST-?/i, '')
+      return code && new RegExp(`(?:^|[^A-Za-z0-9])${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^A-Za-z0-9])`, 'i').test(text)
+    })
+  if (matchedCustomer) put('customer_id', matchedCustomer.customer_id, '고객사')
+
+  // 2) 제품 P/N: part_no → spec_id 매칭
+  const products = [...(meta.value.products || [])].sort((a, b) => (b.part_no?.length || 0) - (a.part_no?.length || 0))
+  const matchedProduct =
+    products.find((p) => p.part_no && new RegExp(p.part_no.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(text)) ||
+    products.find((p) => p.spec_id && new RegExp(p.spec_id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(text))
+  if (matchedProduct) put('reported_part_no', matchedProduct.part_no, '제품 P/N')
+
+  // 3) 발생일: 명시적 '발생일' 항목이 있고 기준일 이내면 반영
+  const occM = text.match(/발생일\s*[:：]?\s*(\d{4})[-./](\d{1,2})[-./](\d{1,2})/)
+  if (occM) {
+    const iso = `${occM[1]}-${occM[2].padStart(2, '0')}-${occM[3].padStart(2, '0')}`
+    if (!today.value || iso <= today.value) {
+      form.occurred_at = iso
+      filled.push('발생일')
+    }
+  }
+
+  // 4) 발견 단계: 코드 → 라벨 매칭
+  const stages = meta.value.detection_stages || []
+  const norm = (s) => String(s || '').replace(/[\s/·_-]+/g, '').toLowerCase()
+  const normText = norm(text)
+  const matchedStage =
+    stages.find((s) => s.code && new RegExp(`\\b${s.code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text)) ||
+    stages.find((s) => s.label && normText.includes(norm(s.label)))
+  if (matchedStage) put('detection_stage', matchedStage.code, '발견 단계')
+
+  // 5) 수량 (신고 불량 수량 / 투입 수량)
+  const defectM = text.match(/(?:신고\s*)?불량\s*(?:수량)?\s*[:：]?\s*(\d[\d,]*)\s*(?:ea|개|매|장|pcs|건)?/i)
+  if (defectM) put('claimed_defect_qty', defectM[1].replaceAll(',', ''), '불량 수량')
+
+  const inputM = text.match(/투입\s*(?:수량)?\s*[:：]?\s*(\d[\d,]*)\s*(?:ea|개|매|장|pcs|건)?/i)
+  if (inputM) put('input_qty', inputM[1].replaceAll(',', ''), '투입 수량')
+
+  // 6) Lot 번호 / D/C / 패널 식별자
+  const lotM = text.match(/\b(LT-\d{4,6})\b/i) || text.match(/Lot(?:\s*No\.?|\s*번호)?\s*[:：]\s*([A-Z0-9-]{4,20})/i)
+  if (lotM) put('reported_lot_no', lotM[1].toUpperCase(), 'Lot 번호')
+
+  const dcM = text.match(/(?:Date\s*Code|D\/C|DC)\s*[:：]?\s*(\d{4})\b/i)
+  if (dcM) put('reported_date_code', dcM[1], 'D/C')
+
+  const panelM = text.match(/\b(PNL-[A-Z0-9-]+)\b/i) || text.match(/패널(?:\s*식별자|\s*ID)?\s*[:：]\s*([A-Z0-9-]{3,30})/i)
+  if (panelM) put('panel_id', panelM[1].toUpperCase(), '패널 ID')
+
+  // 7) 고객 요청
+  const reqs = meta.value.customer_requests || []
+  const pickReq = (kw) => reqs.find((r) => r.includes(kw))
+  let reqVal = reqs.find((r) => text.includes(r))
+  if (!reqVal && /선별/.test(text) && /공제/.test(text)) reqVal = pickReq('선별')
+  if (!reqVal && /대체품|교체/.test(text)) reqVal = pickReq('대체품')
+  if (!reqVal && /대금\s*공제|공제/.test(text)) reqVal = pickReq('공제')
+  if (reqVal) put('customer_request', reqVal, '고객 요청')
+
+  if (filled.length) {
+    toast({
+      title: `원문에서 ${filled.length}개 항목을 자동으로 채웠습니다`,
+      description: filled.join(' · '),
+      tone: 'green',
+    })
+  }
+}
+
 async function setRaw(file) {
   if (!file) return false
   if (!RAW_EXT.includes(ext(file.name))) {
@@ -85,6 +166,7 @@ async function setRaw(file) {
     const t = await file.text()
     const i = ext(file.name) === '.eml' ? t.search(/\r?\n\r?\n/) : -1
     rawPreview.value = (i > 0 ? t.slice(i) : t).replace(/<[^>]+>/g, ' ').trim().slice(0, 1200)
+    autofillFromRaw(t)
   }
   return true
 }
@@ -230,7 +312,7 @@ const optCls = 'font-normal text-muted-foreground'
           <h2 class="text-[15px] font-bold">고객 원문<span :class="reqCls" title="필수 입력">*</span></h2>
           <span :class="hintCls">.eml · .txt · .pdf, 20MB 이하</span>
         </div>
-        <p :class="hintCls" class="mb-3">고객이 보낸 메일·통보문 파일을 그대로 올립니다. 요약해서 옮겨 적지 않습니다. 증상 분류의 근거가 됩니다.</p>
+        <p :class="hintCls" class="mb-3">고객이 보낸 메일·통보문 파일을 그대로 올립니다. 원문에 고객사·제품 P/N·Lot·수량 등이 있으면 위 항목을 자동으로 채워줍니다.</p>
 
         <!-- 끌어다 놓으면 동그라미가 삼키고 고리가 찬 뒤 초록 체크 (FileDrop) → 미리보기로 바뀐다 -->
         <FileDrop

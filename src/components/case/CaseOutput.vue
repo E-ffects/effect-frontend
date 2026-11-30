@@ -137,9 +137,14 @@ const tab = ref('cause')
 
       <!-- 재발·개선: 재발 판정 · 개선안 -->
       <section v-show="tab === 'recur'" :class="card">
-        <header class="flex items-center gap-2">
+        <header class="flex flex-wrap items-center gap-2">
           <h3 class="text-[15px] font-bold">재발 판정 · 개선안</h3>
-          <Badge v-if="rec" class="ml-auto" :tone="pick(RECURRENCE, rec.status).tone">{{ pick(RECURRENCE, rec.status).label }}</Badge>
+          <span v-if="rec" class="ml-auto inline-flex flex-wrap items-center gap-1.5">
+            <Badge v-if="rec.same_lot_followup" tone="yellow" title="같은 Lot에서 이미 반품이 접수된 동일 재발 사건의 후속 반품">
+              동일 Lot 후속 반품<template v-if="rec.checks?.prior_returns_on_lot"> (선행 {{ rec.checks.prior_returns_on_lot }}건)</template>
+            </Badge>
+            <Badge :tone="pick(RECURRENCE, rec.status).tone">{{ pick(RECURRENCE, rec.status).label }}</Badge>
+          </span>
         </header>
         <div>
           <p v-if="rec" class="mt-2 text-sm leading-relaxed text-[#3b404a]">{{ rec.reason }}</p>

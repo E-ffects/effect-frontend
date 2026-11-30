@@ -301,7 +301,13 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
           <td class="px-3 py-2.5"><Badge v-if="r.analysis_level" :tone="LEVEL_TONE[r.analysis_level]">{{ r.analysis_level }}</Badge><span v-else class="text-muted-foreground">—</span></td>
           <td v-if="quality" class="px-3 py-2.5"><Badge v-if="r.severity != null" :tone="severityTone(r.severity)">{{ r.severity }}</Badge><span v-else class="text-muted-foreground">—</span></td>
           <td class="px-3 py-2.5"><Badge :tone="pick(CS_STATUS, r.cs_status).tone">{{ pick(CS_STATUS, r.cs_status).label }}</Badge></td>
-          <td v-if="quality" class="px-3 py-2.5"><Badge v-if="r.recurrence_verdict" :tone="pick(RECURRENCE, r.recurrence_verdict).tone">{{ pick(RECURRENCE, r.recurrence_verdict).label }}</Badge><span v-else class="text-muted-foreground">—</span></td>
+          <td v-if="quality" class="px-3 py-2.5">
+            <span v-if="r.recurrence_verdict" class="inline-flex flex-wrap items-center gap-1">
+              <Badge :tone="pick(RECURRENCE, r.recurrence_verdict).tone">{{ pick(RECURRENCE, r.recurrence_verdict).label }}</Badge>
+              <Badge v-if="r.same_lot_followup" tone="gray" title="같은 Lot에서 이미 반품이 접수된 동일 재발 사건의 후속 반품">후속 반품</Badge>
+            </span>
+            <span v-else class="text-muted-foreground">—</span>
+          </td>
         </tr>
       </tbody>
     </table>

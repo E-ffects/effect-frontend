@@ -40,22 +40,43 @@ const defaultLayout = [
   { id: 'rmaStatus', width: 'full', hidden: false },
 ]
 
+async function fetchAllPeriodRmas(f, t) {
+  const first = await api('/rmas', { query: { from: f, to: t, page: 1, size: 100 } }).catch(() => ({ items: [], total: 0 }))
+  const items = [...(first?.items || [])]
+  const totalPages = Math.min(20, Math.ceil((first?.total || 0) / 100))
+  if (totalPages > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, i) =>
+        api('/rmas', { query: { from: f, to: t, page: i + 2, size: 100 } }).catch(() => ({ items: [] })),
+      ),
+    )
+    for (const r of rest) items.push(...(r?.items || []))
+  }
+  return items
+}
+
+let loadSeq = 0
 watch(
   [from, to],
   async () => {
+    const seq = ++loadSeq
+    const f = from.value
+    const t = to.value
     data.value = null
     periodRmas.value = null
     waiting.value = null
     try {
-      const [csRes, listRes, waitRes] = await Promise.all([
-        api('/dashboard/cs', { query: { from: from.value, to: to.value } }),
-        api('/rmas', { query: { from: from.value, to: to.value, page: 1, size: 100 } }).catch(() => ({ items: [] })),
-        api('/rmas', { query: { from: from.value, to: to.value, status: 'OPEN', sort: 'opened_at:desc', page: 1, size: 50 } }).catch(() => ({ items: [], total: 0 })),
+      const [csRes, allRmas, waitRes] = await Promise.all([
+        api('/dashboard/cs', { query: { from: f, to: t } }),
+        fetchAllPeriodRmas(f, t),
+        api('/rmas', { query: { from: f, to: t, status: 'OPEN', sort: 'opened_at:desc', page: 1, size: 50 } }).catch(() => ({ items: [], total: 0 })),
       ])
+      if (seq !== loadSeq) return
       data.value = csRes
-      periodRmas.value = listRes?.items || []
+      periodRmas.value = allRmas
       waiting.value = waitRes || { items: [], total: 0 }
     } catch (e) {
+      if (seq !== loadSeq) return
       reportLoadError(e)
       waiting.value = { items: [], total: 0 }
     }
@@ -212,7 +233,7 @@ const statusBreakdown = computed(() => {
           <!-- 상단 통합 비율 막대 -->
           <div>
             <div class="mb-1.5 flex items-baseline justify-between text-xs text-muted-foreground">
-              <span>기간 내 표본</span>
+              <span>기간 내 전체</span>
               <span class="font-semibold text-foreground tabular">총 {{ statusBreakdown.total }}건</span>
             </div>
             <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">

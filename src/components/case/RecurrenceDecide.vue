@@ -40,6 +40,7 @@ async function decide(decision) {
     <header class="flex flex-wrap items-center gap-2">
       <h3 class="text-[15px] font-bold">재발 여부 확정</h3>
       <Badge v-if="aiLabel" tone="gray">AI 판정 {{ aiLabel }}</Badge>
+      <Badge v-if="ai?.same_lot_followup" tone="yellow" title="같은 Lot에서 이미 반품이 접수된 동일 재발 사건의 후속 반품">동일 Lot 후속 반품</Badge>
       <span class="ml-auto text-xs text-muted-foreground">최초 확정은 한 번만 할 수 있습니다</span>
     </header>
     <p v-if="done" class="mt-3 text-sm"><b>{{ done.label }}</b>으로 확정했습니다<span v-if="done.by" class="text-muted-foreground"> · {{ done.by }}</span></p>

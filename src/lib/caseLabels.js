@@ -67,6 +67,7 @@ export const RECURRENCE = {
 }
 
 export const EVIDENCE = {
+  PRIOR_QA_DECISION: { label: '선행 QA 판정', tone: 'purple' },
   SIMILAR_CASE: { label: '유사 사례', tone: 'blue' },
   PROCESS_SIGNAL: { label: '공정 신호', tone: 'red' },
   EQUIPMENT_EVENT: { label: '설비 이벤트', tone: 'orange' },

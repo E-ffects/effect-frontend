@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { ArrowUpRight, Link2 } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import CauseLocation from '@/components/case/CauseLocation.vue'
 import { fmtDate } from '@/lib/api'
@@ -34,6 +35,8 @@ const sharedText = (it) => {
   return s.type === 'EQUIPMENT' ? `${s.process_name} ${s.equipment_id} · ${s.gap_hours}h 차` : `자재 ${s.material_lot_id}`
 }
 
+const existingIssue = computed(() => r.value.existing_issue || null)
+const CERTAINTY = { CONFIRMED: '확정', PROBABLE: '추정' }
 const rec = computed(() => r.value.recurrence_check)
 const improvement = computed(() => r.value.drafts?.improvement || {})
 const card = 'rounded-[14px] border bg-card shadow-card p-5'
@@ -51,6 +54,41 @@ const tab = ref('cause')
 
 <template>
   <div class="grid gap-4">
+    <!-- 기존 불량 추가 반품 제안 (content.result.existing_issue가 있을 때만 표시) -->
+    <section
+      v-if="existingIssue"
+      aria-label="기존 불량 추가 반품 제안"
+      class="rounded-[14px] border border-brand-line bg-card p-5 shadow-card"
+    >
+      <header class="flex flex-wrap items-center gap-2">
+        <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-soft text-primary">
+          <Link2 class="size-4" aria-hidden="true" />
+        </span>
+        <h3 class="text-[15px] font-bold">{{ existingIssue.suggestion || '기존 불량 추가 반품' }}</h3>
+        <Badge v-if="existingIssue.where" tone="purple">{{ existingIssue.where }}</Badge>
+        <Badge v-if="existingIssue.cause_name" tone="red">
+          {{ existingIssue.cause_name }}<template v-if="CERTAINTY[existingIssue.certainty]"> · {{ CERTAINTY[existingIssue.certainty] }}</template>
+        </Badge>
+        <RouterLink
+          v-if="existingIssue.base_rma_id"
+          :to="`/rmas/${existingIssue.base_rma_id}/case`"
+          class="ml-auto inline-flex items-center gap-1 rounded-lg border border-brand-line bg-brand-soft/60 px-2.5 py-1 text-xs font-semibold text-primary transition hover:bg-brand-soft"
+        >
+          참고 사례 {{ existingIssue.base_rma_id }}
+          <ArrowUpRight class="size-3.5" aria-hidden="true" />
+        </RouterLink>
+      </header>
+      <p v-if="existingIssue.reason" class="mt-2.5 text-sm leading-relaxed text-[#3b404a]">{{ existingIssue.reason }}</p>
+      <p
+        v-if="existingIssue.investigation_id || existingIssue.decided_at || existingIssue.related_count"
+        class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular"
+      >
+        <span v-if="existingIssue.investigation_id">연결 조사 {{ existingIssue.investigation_id }}</span>
+        <span v-if="existingIssue.decided_at">· 판정일 {{ fmtDate(existingIssue.decided_at) }}</span>
+        <span v-if="existingIssue.related_count">· 동일 범위 판정 {{ existingIssue.related_count }}건</span>
+      </p>
+    </section>
+
     <!-- 회색 트랙 위 세그먼트 탭: 좁은 폭에서는 가로 스크롤로 겹침 방지 -->
     <div class="overflow-x-auto">
       <nav v-slide-pill="'seg-pill'" role="tablist" aria-label="분석 결과" class="seg grid min-w-[560px] grid-cols-5">

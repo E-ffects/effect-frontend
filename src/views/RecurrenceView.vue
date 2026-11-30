@@ -18,7 +18,7 @@ import { removeAlert, reportLoadError, starAlert, toast } from '@/lib/state'
 const route = useRoute()
 const router = useRouter()
 const CASE_ALERT_TYPES = ['재발 검토 요청', '원인 확인 요청']
-const TABS = ['전체', '즐겨찾기', '재발 검토 요청', '원인 확인 요청', '고위험', '재발 의심', '확산형', '급증', '반복 재발']
+const TABS = ['전체', '즐겨찾기', '재발 검토 요청', '원인 확인 요청', '고위험', '급증']
 const tab = computed(() => route.query.tab || '전체')
 const alerts = ref(null)
 const actions = ref(null) // Spring GET /recurrence/actions 의 content.items (조사별 대책)

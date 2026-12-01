@@ -5,7 +5,7 @@ import { AlertTriangle, LogOut, PanelRight, Sparkles } from 'lucide-vue-next'
 import BrandMark from './BrandMark.vue'
 import NotificationBell from './NotificationBell.vue'
 import AgentPanel from './AgentPanel.vue'
-import { api, MOCK, referenceDate } from '@/lib/api'
+import { api, MOCK } from '@/lib/api'
 import { useMeta } from '@/lib/meta'
 import { agentPanel, aiState, auth, clearSession, NOT_READY, setAgentPanelOpen } from '@/lib/state'
 
@@ -135,7 +135,6 @@ async function logout() {
         </main>
         <footer class="flex flex-wrap justify-between gap-2 px-4 pb-8 text-[12px] text-[#6f7684] lg:px-6">
           <span>© 2026 E!ffect. RMA Intelligence Workspace.</span>
-          <span>PCB RMA v5 · 기준일 {{ referenceDate }}</span>
         </footer>
       </div>
       <AgentPanel v-if="!NOT_READY.has('chat')" />

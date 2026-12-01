@@ -64,7 +64,8 @@ async function logout() {
 </script>
 
 <template>
-  <div class="flex min-h-screen overflow-x-clip">
+  <!-- 사이드바와 같은 회색이 화면 바탕이고, 본문은 그 위에 둥근 판으로 얹힌다(데스크톱): 사이드바와 본문이 하나의 틀로 이어진다 -->
+  <div class="flex min-h-screen overflow-x-clip bg-[#ced4da]">
     <!-- 좁은 화면: 서랍이 열렸을 때 뒤를 어둡게 -->
     <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity duration-200" leave-active-class="transition-opacity duration-200">
       <div v-if="navOpen" class="fixed inset-0 z-40 bg-black/40 lg:hidden" aria-hidden="true" @click="navOpen = false" />
@@ -105,7 +106,8 @@ async function logout() {
       </div>
     </aside>
 
-    <div class="min-w-0 flex-1">
+    <div class="min-w-0 flex-1 lg:py-3 lg:pr-3">
+     <div class="min-h-screen bg-[#f8f9fa] lg:min-h-[calc(100vh-1.5rem)] lg:rounded-[24px]">
       <!-- 위쪽 띠: 좁은 화면에서는 메뉴 버튼, 오른쪽에는 알림 -->
       <header class="sticky top-0 z-30 border-b border-border bg-white/90 backdrop-blur-md lg:static lg:border-b-0 lg:bg-transparent lg:backdrop-blur-none">
         <div class="flex h-14 items-center gap-3 px-4 lg:justify-end lg:px-6">
@@ -137,6 +139,7 @@ async function logout() {
       <footer class="flex flex-wrap justify-between gap-2 px-4 pb-8 text-[12px] text-[#6f7684] lg:px-6">
         <span>© 2026 E!ffect. RMA Intelligence Workspace.</span>
       </footer>
+     </div>
     </div>
     <AgentPanel v-if="!NOT_READY.has('chat')" />
   </div>

@@ -301,7 +301,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
           class="cursor-pointer border-b hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
           @click="openCase(r.rma_id)" @keydown.enter="openCase(r.rma_id)"
         >
-          <td class="px-1.5 py-2.5 font-medium">{{ r.rma_id }}</td>
+          <td class="px-1.5 py-2.5 font-medium"><span class="whitespace-nowrap">{{ r.rma_id }}</span></td>
           <td class="whitespace-nowrap px-1.5 py-2.5 tabular">{{ fmtShortDate(r.opened_at) }}</td>
           <td class="truncate px-1.5 py-2.5" :title="r.reported_part_no">{{ r.reported_part_no }}</td>
           <td class="truncate px-1.5 py-2.5" :title="stageLabel(r.detection_stage)">{{ stageLabel(r.detection_stage) || '—' }}</td>

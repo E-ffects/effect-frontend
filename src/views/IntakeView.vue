@@ -357,7 +357,7 @@ const optCls = 'font-normal text-muted-foreground'
       </fieldset>
     </Card>
 
-    <aside class="col-span-12 grid gap-4 lg:sticky lg:top-[84px] lg:col-span-4">
+    <aside class="col-span-12 grid gap-4 lg:sticky lg:top-6 lg:col-span-4">
       <Card title="접수하면 에이전트가 만드는 것" description="결과는 케이스 화면에서 단계별로 확인합니다">
         <ol class="grid gap-2.5 text-sm">
           <li v-for="o in OUTPUTS" :key="o.k" class="flex items-start gap-2.5">

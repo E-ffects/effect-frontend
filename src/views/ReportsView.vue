@@ -427,7 +427,7 @@ async function downloadPdf() {
     </section>
 
     <div v-else class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
-      <Card title="보고서 이력" :description="history ? `${filteredHistory.length} / ${history.length}건, 미확인 우선` : ''" :padded="false" class="xl:sticky xl:top-[84px]">
+      <Card title="보고서 이력" :description="history ? `${filteredHistory.length} / ${history.length}건, 미확인 우선` : ''" :padded="false" class="xl:sticky xl:top-6">
         <div class="grid grid-cols-2 gap-2 px-4 pt-3">
           <Select v-model="hf.review" size="sm" class="col-span-2" placeholder="검토 상태 전체" :options="[{ value: 'todo', label: '미확인' }, { value: 'done', label: '확인 완료' }]" />
           <Select v-model="hf.product" size="sm" placeholder="전체 제품" :options="uniq('product')" />
@@ -546,7 +546,7 @@ async function downloadPdf() {
         title="패턴 보고서 이력"
         :description="patternHistory ? `${patternHistory.length}건${activePatternFilter ? ` (${activePatternFilter})` : ''}` : ''"
         :padded="false"
-        class="xl:sticky xl:top-[84px]"
+        class="xl:sticky xl:top-6"
       >
         <div class="max-h-[min(640px,calc(100vh-236px))] overflow-y-auto p-2">
           <Skeleton v-if="patternHistory === null" class="m-3 h-40" />

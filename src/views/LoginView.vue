@@ -35,7 +35,7 @@ async function submit() {
 
 <template>
   <AuthLayout>
-      <h2 class="mb-10 text-balance text-center font-display text-[30px] font-semibold leading-[1.2] tracking-[-0.02em]">Workspace Login</h2>
+      <h2 class="mb-10 text-balance text-center font-display text-[40px] font-semibold leading-[1.2] tracking-[-0.02em]">Workspace Login</h2>
       <form class="space-y-5" @submit.prevent="submit">
         <div class="space-y-1.5">
           <label class="text-[13.5px] font-semibold text-[#2d3440]" for="username">아이디</label>

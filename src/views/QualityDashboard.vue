@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Banknote, Bell, Package, Repeat } from 'lucide-vue-next'
+import { Banknote, Package, Repeat } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Card from '@/components/ui/Card.vue'
@@ -61,16 +61,15 @@ function scrollToRepeat() {
     @apply="apply" @edit="editing = true"
   />
 
-  <!-- ⑤ KPI: 주요 현황 4 | 품질 성과 KPI 2 -->
-  <KpiSection performance-label="품질 성과" :overview="4" :performance="2">
+  <!-- ⑤ KPI: 주요 현황 3 | 품질 성과 KPI 2 -->
+  <KpiSection performance-label="품질 성과" :overview="3" :performance="2">
     <template #overview>
       <template v-if="data">
         <KpiCard label="총 RMA" :icon="Package" :value="data.kpis.total_rma.value" unit="건" :delta="deltaShort(data.kpis.total_rma.change_pct)" :delta-tone="tone(data.kpis.total_rma.change_pct)" note="직전 동기간 대비" @click="toList()" />
         <KpiCard label="반복 불량 패턴" :icon="Repeat" :value="data.kpis.repeat_patterns.value" unit="개" :delta="data.kpis.repeat_patterns.new ? `신규 ${data.kpis.repeat_patterns.new}` : ''" delta-tone="warn" note="같은 패턴 2건 이상 기준" @click="scrollToRepeat" />
-        <KpiCard label="재발 의심" :icon="Bell" :value="data.kpis.recurrence_suspected.value" unit="건" :delta="data.kpis.recurrence_suspected.value ? '담당자 확인 필요' : ''" delta-tone="warn" note="재발 판정이 재발인 건" :clickable="false" />
         <KpiCard label="가정 단가 기반 추정 손실" :icon="Banknote" :value="fmtWon(data.kpis.loss.value)" :delta="deltaShort(data.kpis.loss.change_pct)" :delta-tone="tone(data.kpis.loss.change_pct)" note="선택 기간 발생분" @click="toList()" />
       </template>
-      <template v-else><Skeleton v-for="i in 4" :key="i" class="h-[112px] rounded-xl" /></template>
+      <template v-else><Skeleton v-for="i in 3" :key="i" class="h-[112px] rounded-xl" /></template>
     </template>
     <template #performance>
       <template v-if="data">

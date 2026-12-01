@@ -428,7 +428,7 @@ onBeforeUnmount(() => stop(popupMotion))
 
       <template v-for="m in thread" :key="m.id">
         <div v-if="m.role === 'user'" v-spring-in="m.fresh ? { y: 14, scale: 0.92 } : null" class="flex justify-end">
-          <div class="max-w-[85%] rounded-lg rounded-tr-sm bg-primary px-3 py-1.5 text-sm text-primary-foreground">{{ m.text }}</div>
+          <div class="max-w-[85%] rounded-lg rounded-tr-sm bg-[#FF7A00]/35 px-3 py-1.5 text-sm text-foreground">{{ m.text }}</div>
         </div>
 
         <div v-else v-spring-in="m.fresh ? { y: 14 } : null" class="flex gap-2">

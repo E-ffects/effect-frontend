@@ -10,7 +10,7 @@ import { APPROVAL, LEVEL_TONE, pick } from '@/lib/caseLabels'
 // 원인 판정 (Spring_API_v6 6-1): 후보마다 채택·기각 + 건 전체 승인·반려(L3) / 확인(L1·L2)
 // 모양과 움직임은 Kokonut UI "AI Tool Approval"(MIT)을 옮겼다:
 // 회색 받침 위 승인 요청 카드 → 결정하면 카드가 위로 사라지고 한 줄 기록(체크가 그려짐)이 펼쳐진다
-const props = defineProps({ rmaId: String, analysis: Object, level: String, approvalStatus: String })
+const props = defineProps({ rmaId: String, analysis: Object, level: String, approvalStatus: String, recurrence: String })
 const emit = defineEmits(['decided'])
 
 const candidates = computed(() => props.analysis?.result?.cause_candidates || [])
@@ -22,6 +22,8 @@ const comment = ref('')
 const rejecting = ref(false)
 const isL3 = computed(() => props.level === 'L3')
 const adopted = computed(() => candidates.value.find((c) => marks[c.cause_code] === 'ADOPTED'))
+// 재발 판정이 '재발'이면 들어오자마자 보이게 승인 카드 머리에 배지로 단다
+const recurred = computed(() => props.recurrence === 'RECURRENCE')
 const closed = computed(() => ['APPROVED', 'CONFIRMED'].includes(props.approvalStatus))
 
 // 이 화면에서 방금 내린 판정 (한 줄 기록에 쓴다). 새 분석이 오면 지운다
@@ -132,6 +134,7 @@ async function reject() {
           <h3 class="text-[15px] font-bold">{{ isL3 ? '원인 확정 승인' : '원인 확인' }}</h3>
           <Badge :tone="LEVEL_TONE[level]">{{ level }}</Badge>
           <Badge :tone="pick(APPROVAL, approvalStatus).tone">{{ pick(APPROVAL, approvalStatus).label }}</Badge>
+          <Badge v-if="recurred" tone="red">재발</Badge>
         </header>
 
         <ul class="grid gap-1 rounded-lg bg-[#f7f8fa] p-1.5 ring-1 ring-black/5" role="radiogroup" aria-label="채택할 원인">
@@ -147,14 +150,13 @@ async function reject() {
             </label>
           </li>
         </ul>
-        <p class="mt-2 text-xs leading-relaxed text-muted-foreground">{{ isL3 ? 'L3(Major)는 품질관리자 승인이 필요합니다.' : 'L1·L2는 확인으로 확정합니다.' }} 채택은 하나만 고를 수 있습니다.</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted-foreground">{{ isL3 ? 'L3(Major)는 건마다 품질관리자 승인이 필요합니다.' : 'L1·L2는 확인으로 확정합니다.' }} 채택은 하나만 고를 수 있습니다.</p>
 
         <label class="mt-3 grid gap-1 text-xs font-semibold">검토 의견
           <textarea v-model="comment" rows="2" placeholder="예: OLE-02 압력 이탈과 노즐 점검 기록 확인. 회송 시료 단면 분석 예정" class="resize-y rounded-md border bg-card px-2.5 py-1.5 text-sm font-normal placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
         </label>
 
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <span v-if="isL3" class="text-xs text-[#9aa0aa]">L3는 건마다 승인합니다</span>
           <div class="ml-auto flex items-center gap-1.5">
             <button
               v-if="isL3"

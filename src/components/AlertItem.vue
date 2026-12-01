@@ -3,6 +3,7 @@ import { Star, Trash2 } from 'lucide-vue-next'
 import Badge from './ui/Badge.vue'
 import { timeAgo } from '@/lib/api'
 import { ALERT_TONE } from '@/lib/badges'
+import { alertLabel } from '@/lib/alertLabel'
 
 // 알림 한 줄: 누르면 대상으로 이동, 오른쪽 ☆ 즐겨찾기 · 🗑 삭제 (벨 드롭다운과 알림 센터 공용)
 // selectable: 알림 센터 일괄 선택용 체크박스 (Gmail처럼 왼쪽)
@@ -13,14 +14,14 @@ defineEmits(['open', 'star', 'remove', 'toggle'])
 <template>
   <div :class="checked ? 'bg-brand-soft/60' : 'hover:bg-muted/50'" class="group flex items-start gap-1 pr-2">
     <label v-if="selectable" class="grid shrink-0 cursor-pointer place-items-center self-stretch pl-3 pr-0.5" :title="checked ? '선택 해제' : '선택'">
-      <input type="checkbox" class="size-4 cursor-pointer accent-[var(--color-primary)]" :checked="checked" :aria-label="`${alert.target_label} 선택`" @change="$emit('toggle', alert)" />
+      <input type="checkbox" class="size-4 cursor-pointer accent-[var(--color-primary)]" :checked="checked" :aria-label="`${alertLabel(alert.target_label)} 선택`" @change="$emit('toggle', alert)" />
     </label>
     <button :class="selectable ? 'pl-2' : 'pl-4'" class="flex min-w-0 flex-1 gap-3 py-3 text-left" @click="$emit('open', alert)">
       <span :class="alert.read ? 'bg-transparent' : 'bg-sk-red'" class="mt-1.5 size-1.5 shrink-0 rounded-full" />
       <span class="min-w-0 flex-1 text-xs">
         <span class="flex items-center gap-2">
           <Badge :tone="ALERT_TONE[alert.type]">{{ alert.type }}</Badge>
-          <span class="truncate font-semibold">{{ alert.target_label }}</span>
+          <span class="truncate font-semibold">{{ alertLabel(alert.target_label) }}</span>
           <span class="ml-auto shrink-0 text-muted-foreground">{{ timeAgo(alert.created_at) }}</span>
         </span>
         <span class="mt-1 block leading-relaxed text-muted-foreground">{{ alert.reason }}</span>

@@ -1,3 +1,4 @@
+import { alertLabel } from './alertLabel'
 import { reactive } from 'vue'
 
 function load(key) {
@@ -101,7 +102,7 @@ export async function starAlert(api, a, onDone) {
 export async function removeAlert(api, a, onDone) {
   try {
     await api(`/alerts/${a.id}`, { method: 'DELETE' })
-    toast({ title: '알림을 삭제했습니다', description: a.target_label })
+    toast({ title: '알림을 삭제했습니다', description: alertLabel(a.target_label) })
   } catch (e) {
     toast({ title: e.message, tone: 'red' })
   }

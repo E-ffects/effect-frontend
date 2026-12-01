@@ -16,9 +16,19 @@ const quality = computed(() => auth.user?.role === 'QUALITY')
 const item = computed(() => props.rma.items?.[0] || {})
 const triage = computed(() => props.rma.triage || props.rma.triage_proposal)
 
+// 원문 파일 앞에 붙은 "반품 접수 정보" 블록은 위의 접수 정보와 같은 내용이라 빼고 본문만 보인다
+function bodyOf(raw) {
+  const text = String(raw || '')
+  const marked = text.match(/\[?\s*고객\s*문의\s*본문\s*\]?\s*[:：]?[ \t]*\r?\n?/)
+  if (marked) return text.slice(marked.index + marked[0].length).trim()
+  const head = text.match(/^\s*\[?\s*반품\s*접수\s*정보\s*\]?/)
+  if (head) return (text.slice(head[0].length).split(/\r?\n\s*\r?\n/).slice(1).join('\n\n') || text).trim()
+  return text
+}
+
 // 원문에서 분류 근거 문장을 찾아 강조한다
 const rawParts = computed(() => {
-  const text = props.rma.raw_text || ''
+  const text = bodyOf(props.rma.raw_text)
   const spans = (props.rma.symptom?.evidence_spans || []).map((s) => s.trim()).filter((s) => s && text.includes(s))
   if (!spans.length) return [{ t: text }]
   const re = new RegExp(`(${spans.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`)
@@ -94,7 +104,7 @@ const dt = 'text-muted-foreground'
         <li v-for="a in attachments" :key="a.attachment_id" class="flex items-center gap-2 text-xs">
           <FileText class="size-3.5 shrink-0 text-muted-foreground" />
           <span class="truncate font-medium">{{ a.file_name }}</span>
-          <Badge :tone="a.kind === 'RAW' ? 'blue' : 'gray'">{{ a.kind === 'RAW' ? '원문' : '첨부' }}</Badge>
+          <Badge v-if="a.kind !== 'RAW'" tone="gray">첨부</Badge>
           <span class="ml-auto text-muted-foreground tabular">{{ kb(a.size) }}</span>
           <button
             type="button" :disabled="downloading === a.attachment_id" :aria-label="`${a.file_name} 내려받기`"

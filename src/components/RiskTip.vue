@@ -12,10 +12,12 @@ import { SEVERITY_TONE } from '@/lib/badges'
     <span class="inline-flex cursor-help items-center gap-1" tabindex="0">위험도 <Info class="size-3.5" /></span>
     <template #content>
       <p class="mb-2 font-semibold">위험도 산정 기준</p>
-      <div class="flex items-start gap-2">
-        <Badge tone="red" class="shrink-0">고위험</Badge>
-        <ul class="space-y-0.5 text-muted-foreground">
-          <li>아래 중 하나라도 해당하면 고위험</li>
+      <div>
+        <div class="flex items-center gap-2">
+          <Badge tone="red" class="shrink-0">고위험</Badge>
+          <span class="text-muted-foreground">아래 중 하나라도 해당하면</span>
+        </div>
+        <ul class="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground marker:text-[#c4c8cf]">
           <li>심각도 CRITICAL 사례 포함</li>
           <li>재발로 표시된 사례 포함</li>
           <li>최근 30일 접수 3건 이상</li>

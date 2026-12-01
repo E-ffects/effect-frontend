@@ -1,13 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, LogOut, PanelRight, Sparkles } from 'lucide-vue-next'
+import { AlertTriangle, LogOut, Sparkles } from 'lucide-vue-next'
 import BrandMark from './BrandMark.vue'
 import NotificationBell from './NotificationBell.vue'
 import AgentPanel from './AgentPanel.vue'
 import { api, MOCK } from '@/lib/api'
 import { useMeta } from '@/lib/meta'
-import { agentPanel, aiState, auth, clearSession, NOT_READY, setAgentPanelOpen } from '@/lib/state'
+import { aiState, auth, clearSession, NOT_READY } from '@/lib/state'
 
 const router = useRouter()
 useMeta()
@@ -102,15 +102,6 @@ async function logout() {
             <Sparkles class="size-3.5 text-cyan-300" />
             <span>AI 채팅</span>
           </RouterLink>
-          <button
-            v-if="!NOT_READY.has('chat')"
-            :aria-pressed="agentPanel.open"
-            :class="agentPanel.open ? 'border-brand-line bg-brand-soft text-primary' : 'text-[#4a505c] hover:bg-muted'"
-            class="flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[13px] font-semibold"
-            @click="setAgentPanelOpen(!agentPanel.open)"
-          >
-            <PanelRight class="size-4" /><span class="hidden sm:inline">에이전트</span>
-          </button>
           <NotificationBell v-if="isQuality && !NOT_READY.has('alerts')" />
           <span class="flex items-center gap-2 text-sm">
             <span class="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-[12px] font-bold">{{ initials }}</span>

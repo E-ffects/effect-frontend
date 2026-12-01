@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from './ui/Card.vue'
 import Select from './ui/Select.vue'
@@ -7,11 +7,14 @@ import Skeleton from './ui/Skeleton.vue'
 import WeeklyChart from './charts/WeeklyChart.vue'
 import { api } from '@/lib/api'
 import { useMeta } from '@/lib/meta'
+import { auth } from '@/lib/state'
 
 // 불량·접수 발생 추이 (v4): 제목 · 우측 제품/불량 유형 선택 · y축 이름 · 주차별 선 · 우하단 x축 이름과 기간
 const props = defineProps({ title: String, from: String, to: String, yLabel: String, chartHeight: { type: Number, default: 170 } })
 const router = useRouter()
 const meta = useMeta()
+// 점선 읽는 법: 효과 판정 화면은 품질관리자만 열 수 있다
+const hint = computed(() => `점선은 대책을 현장에 시행한 날입니다. 점선 뒤에 건수가 줄었는지 보세요.${auth.user?.role === 'QUALITY' ? ' 효과 판정은 알림 및 재발 관리에서 합니다.' : ''}`)
 // 선택한 제품·불량 유형은 브라우저에 기억해 다른 화면에 다녀오거나 새로고침해도 유지한다
 // (품질·CS 대시보드 따로: 위젯 제목은 사용자가 바꿀 수 있어 y축 이름으로 구분)
 const storeKey = `rma.trend.${props.yLabel || 'default'}`
@@ -67,6 +70,6 @@ function select(p) {
     <p class="-mt-1 mb-1 text-[12px] text-chart-label">{{ yLabel }}</p>
     <Skeleton v-if="!data" :style="{ height: chartHeight + 'px' }" />
     <p v-else-if="!data.points.some((p) => p.count)" :style="{ height: chartHeight + 'px' }" class="flex items-center justify-center text-sm text-muted-foreground">선택 조건에 발생 사례가 없습니다</p>
-    <WeeklyChart v-else :points="data.points" :markers="data.countermeasures" :y-label="yLabel" :height="chartHeight" @select="select" />
+    <WeeklyChart v-else :points="data.points" :markers="data.countermeasures" :y-label="yLabel" :hint="hint" :height="chartHeight" @select="select" />
   </Card>
 </template>

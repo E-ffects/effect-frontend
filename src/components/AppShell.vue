@@ -5,7 +5,7 @@ import { AlertTriangle, LogOut, PanelRight, Sparkles } from 'lucide-vue-next'
 import BrandMark from './BrandMark.vue'
 import NotificationBell from './NotificationBell.vue'
 import AgentPanel from './AgentPanel.vue'
-import { api, MOCK, referenceDate } from '@/lib/api'
+import { api, MOCK } from '@/lib/api'
 import { useMeta } from '@/lib/meta'
 import { agentPanel, aiState, auth, clearSession, NOT_READY, setAgentPanelOpen } from '@/lib/state'
 
@@ -65,7 +65,7 @@ async function logout() {
 
 <template>
   <div class="min-h-screen overflow-x-clip">
-    <header class="sticky top-0 z-30 border-b border-[#d5e6f7] bg-white/85 shadow-[0_8px_24px_-14px_rgb(30_80_150/0.35)] backdrop-blur-md">
+    <header class="sticky top-0 z-30 border-b border-border bg-white/90 shadow-[0_6px_20px_-14px_rgb(16_24_40/0.22)] backdrop-blur-md">
       <!-- 헤더·본문·바닥글 모두 왼쪽 24px에서 시작: 에이전트 패널이 열려도 로고와 본문 왼쪽 끝이 같은 선에 있다 -->
       <div class="flex h-16 items-stretch gap-3 px-4 lg:gap-6 lg:px-6 xl:gap-10">
         <RouterLink to="/" class="flex shrink-0 items-center"><BrandMark /></RouterLink>
@@ -135,7 +135,6 @@ async function logout() {
         </main>
         <footer class="flex flex-wrap justify-between gap-2 px-4 pb-8 text-[12px] text-[#6f7684] lg:px-6">
           <span>© 2026 E!ffect. RMA Intelligence Workspace.</span>
-          <span>PCB RMA v5 · 기준일 {{ referenceDate }}</span>
         </footer>
       </div>
       <AgentPanel v-if="!NOT_READY.has('chat')" />

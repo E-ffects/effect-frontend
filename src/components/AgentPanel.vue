@@ -1,14 +1,15 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bot, CheckCircle2, Lock, MessageCircle, PauseCircle, RefreshCw, Send, Sparkles, SquarePen, X } from 'lucide-vue-next'
+import { Bot, CheckCircle2, Lock, MessageCircle, PauseCircle, RefreshCw, Send, Sparkles, SquarePen, Undo2, X } from 'lucide-vue-next'
 import Button from './ui/Button.vue'
 import StreamBubble from './StreamBubble.vue'
 import RmaSphere from './RmaSphere.vue'
 import { S, animate, clamp, settled, snap, step, stop, vSpringIn } from '@/lib/spring'
-import { api } from '@/lib/api'
+import { api, referenceDate } from '@/lib/api'
 import { fetchAnalysis, fetchProgress, fetchSimilar } from '@/lib/agent'
 import { agentPanel, aiState, auth, chatContext, setAgentPanelOpen } from '@/lib/state'
+import { applyActions } from '@/lib/uiActions'
 
 // 오른쪽 에이전트 패널: 현재 보고 있는 RMA(chatContext.rmaId)를 기준으로 작업을 요청한다.
 // 화면 전환은 기존 라우트를 그대로 쓴다: 접수 /cs/intake, 사례 열기 /rmas?open=<RMA_ID>
@@ -267,26 +268,21 @@ async function sendText(text, displayLabel = null) {
   const clean = text.trim()
   if (!clean || busy.value) return
   push({ role: 'user', text: displayLabel || clean })
-  if (!activeScope.value) {
-    push({
-      role: 'bot',
-      kind: 'text',
-      text: isCs.value
-        ? '현재 범용 화면입니다. 왼쪽 RMA 조회에서 개별 RMA를 열면 해당 건에 대한 상세 설명·유사 사례·RAG 질문을 바로 사용하실 수 있습니다.'
-        : '현재 범용 화면입니다. 개별 RMA 상세 또는 불량 패턴 분석에서 한 건을 선택하면 해당 건에 대한 심층 RAG 분석을 바로 사용하실 수 있습니다.',
-    })
-    return
-  }
   const msg = push({ role: 'bot', kind: 'chat', loading: true })
   busy.value = true
   try {
+    // RMA·패턴을 열지 않은 화면은 범위 없는 질문(GENERAL): "지난달 납땜 불량 보여줘" 같은 화면 조작을 받는다
     const body = {
       message: clean,
-      scope: activeScope.value,
+      scope: activeScope.value || { type: 'GENERAL' },
+      page: route.path,
+      today: referenceDate.value, // 데이터 기준일(/meta). "지난달" 같은 말을 이 날짜로 계산한다
       ...(currentThreadId.value ? { thread_id: currentThreadId.value } : {}),
     }
+    const before = route.fullPath
     const res = await api('/chat', { method: 'POST', body })
     if (res?.thread_id) currentThreadId.value = res.thread_id
+    if (applyActions(router, res.actions, auth.user?.role)) msg.undo = before
     msg.text = res.answer
     msg.status = res.status
     msg.evidence = res.evidence || []
@@ -456,6 +452,7 @@ onBeforeUnmount(() => stop(popupMotion))
                   <Sparkles class="size-3" />{{ s.label || s.task }}
                 </Button>
               </div>
+              <Button v-if="m.undo" variant="ghost" size="xs" @click="router.push(m.undo)"><Undo2 class="size-3.5" />이전 화면으로</Button>
               <div v-if="m.evidence?.length" class="rounded-lg border p-2">
                 <p class="mb-1 text-[12px] font-medium text-muted-foreground">근거 자료</p>
                 <template v-for="(ev, idx) in m.evidence" :key="ev.rma_id || `${ev.type}-${idx}`">

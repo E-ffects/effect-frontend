@@ -11,8 +11,9 @@ const props = defineProps({
   hint: String, // 점선 읽는 법 한 줄 (대책 표시가 있을 때만 보인다)
   yLabel: { type: String, default: '발생 건수(건)' },
   height: { type: Number, default: 220 },
+  markerClickable: Boolean, // 대책 표시를 누를 수 있는가 (효과 판정 화면을 열 수 있는 역할만)
 })
-defineEmits(['select'])
+const emit = defineEmits(['select', 'select-marker'])
 
 const gid = `trend-fill-${useId()}`
 const root = ref(null)
@@ -20,6 +21,7 @@ const W = useWidth(root)
 // 위쪽 여백(t)은 '대책 완료' 글자 자리: 그래프 선·점은 이 아래에만 그려져 글자를 가리지 않는다
 const pad = { l: 36, r: 16, t: 26, b: 30 }
 const hover = ref(null)
+const hoverMarker = ref(null) // 마우스를 올린 대책 표시(같은 날짜 묶음)의 순번
 
 const yMax = computed(() => {
   const m = Math.max(3, ...props.points.map((p) => p.count))
@@ -40,22 +42,39 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(n.value / Math.max(1, Ma
 const empty = computed(() => n.value > 0 && props.points.every((p) => !p.count))
 const dateLabel = (p) => p.from.slice(5).replace('-', '.') // 10-05 → 10.05
 
-// 대책 시행 표시: 위치를 계산하고, 글자끼리 겹치면 앞의 것만 글자를 남긴다 (점선은 모두 그림)
+// 대책 시행 표시: 같은 날짜의 대책은 한 점선으로 묶는다. 위치를 계산하고, 글자끼리 겹치면 앞의 것만 글자를 남긴다 (점선은 모두 그림)
 const markerItems = computed(() => {
-  const items = props.markers
-    .map((m) => ({ ...m, x: markerX(m) }))
-    .filter((m) => m.x != null)
-    .sort((a, b) => a.x - b.x)
-  const LABEL_W = 52
-  let lastEnd = -Infinity
-  for (const m of items) {
-    m.anchorEnd = m.x + 4 + LABEL_W > W.value - 2 // 오른쪽 끝에 붙으면 글자를 점선 왼쪽에
-    const start = m.anchorEnd ? m.x - 4 - LABEL_W : m.x + 4
-    m.showLabel = start >= lastEnd + 6
-    if (m.showLabel) lastEnd = start + LABEL_W
+  const byDate = new Map()
+  for (const m of props.markers) {
+    const mx = markerX(m)
+    if (mx == null) continue
+    const g = byDate.get(m.date) || { date: m.date, x: mx, items: [] }
+    g.items.push(m)
+    byDate.set(m.date, g)
   }
-  return items
+  const groups = [...byDate.values()].sort((a, b) => a.x - b.x)
+  let lastEnd = -Infinity
+  for (const g of groups) {
+    g.text = g.items.length > 1 ? `대책 시행 ${g.items.length}건` : '대책 시행'
+    g.labelW = g.items.length > 1 ? 76 : 52
+    g.anchorEnd = g.x + 4 + g.labelW > W.value - 2 // 오른쪽 끝에 붙으면 글자를 점선 왼쪽에
+    g.labelX = g.anchorEnd ? g.x - 4 - g.labelW : g.x + 4
+    g.showLabel = g.labelX >= lastEnd + 6
+    if (g.showLabel) lastEnd = g.labelX + g.labelW
+  }
+  return groups
 })
+
+const markerTip = computed(() => {
+  const g = markerItems.value[hoverMarker.value]
+  if (!g) return null
+  const right = g.x > W.value * 0.6 // 오른쪽에 치우친 점선이면 말풍선을 왼쪽으로 편다
+  return { g, style: { top: `${pad.t + 4}px`, ...(right ? { right: `${W.value - g.x - 10}px` } : { left: `${g.x - 10}px` }) } }
+})
+const idOf = (m) => String(m.label || '').split(' ')[0] // "CA-000041 INSPECTION" → "CA-000041"
+const pickMarker = (g) => props.markerClickable && emit('select-marker', { ...g.items[0], id: idOf(g.items[0]) })
+const tipCategory = (m) => ACTION_CATEGORY[m.category] || m.category || ''
+const tipDate = (m) => String(m.date).slice(5)
 
 // 그래프 아래 안내: 대책 시행 한 줄 (첫 사례 + 외 N건, 전체 목록은 마우스를 올리면)
 const markerSummary = computed(() => {
@@ -101,12 +120,13 @@ function markerX(m) {
       </g>
       <path :d="area" :fill="`url(#${gid})`" />
       <path :d="path" fill="none" :stroke="CHART.red" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-      <g v-for="m in markerItems" :key="m.date + m.label">
-        <line :x1="m.x" :x2="m.x" :y1="pad.t - 8" :y2="y(0)" :stroke="CHART.orange" stroke-width="1.5" stroke-dasharray="4 4" />
+      <g v-for="(g, gi) in markerItems" :key="g.date">
+        <line :x1="g.x" :x2="g.x" :y1="pad.t - 8" :y2="y(0)" :stroke="CHART.orange" :stroke-width="hoverMarker === gi ? 2.5 : 1.5" stroke-dasharray="4 4" />
         <text
-          v-if="m.showLabel" :x="m.anchorEnd ? m.x - 4 : m.x + 4" :y="pad.t - 10"
-          :text-anchor="m.anchorEnd ? 'end' : 'start'" font-size="12" font-weight="600" :fill="CHART.orangeText"
-        >대책 시행</text>
+          v-if="g.showLabel" :x="g.anchorEnd ? g.x - 4 : g.x + 4" :y="pad.t - 10"
+          :text-anchor="g.anchorEnd ? 'end' : 'start'" font-size="12" font-weight="600" :fill="CHART.orangeText"
+          :text-decoration="hoverMarker === gi ? 'underline' : 'none'"
+        >{{ g.text }}</text>
       </g>
       <g v-for="(p, i) in points" :key="p.from">
         <text v-if="i % labelEvery === 0" :x="x(i)" :y="height - 9" text-anchor="middle" font-size="12" :fill="CHART.label">{{ dateLabel(p) }}</text>
@@ -122,6 +142,17 @@ function markerX(m) {
           @click="$emit('select', p)" @keydown.enter="$emit('select', p)"
         />
       </g>
+      <!-- 대책 표시 위에 마우스를 올리면 내용이 보이고, (품질관리자는) 누르면 그 대책을 연다. 주차 막대보다 위에 그려 먼저 받는다 -->
+      <g v-for="(g, gi) in markerItems" :key="'hit' + g.date">
+        <rect
+          v-for="(r, ri) in [{ x: g.x - 9, y: pad.t - 14, w: 18, h: y(0) - pad.t + 14 }, { x: g.labelX - 2, y: pad.t - 24, w: g.labelW + 4, h: 18 }]" :key="ri"
+          :x="r.x" :y="r.y" :width="r.w" :height="r.h" fill="transparent"
+          :class="markerClickable ? 'cursor-pointer' : 'cursor-help'" class="outline-none" tabindex="0" role="button"
+          :aria-label="`${g.date} 대책 ${g.items.length}건: ${g.items.map(markerText).join(', ')}`"
+          @mouseenter="hoverMarker = gi" @mouseleave="hoverMarker = null" @focus="hoverMarker = gi" @blur="hoverMarker = null"
+          @click="pickMarker(g)" @keydown.enter="pickMarker(g)"
+        />
+      </g>
       <text v-if="empty" :x="W / 2" :y="pad.t + innerH / 2" text-anchor="middle" font-size="13" fill="#9da4ae">선택 조건에 발생 사례가 없습니다</text>
     </svg>
     <div
@@ -130,6 +161,17 @@ function markerX(m) {
       :style="{ left: x(hover) + 'px', top: y(points[hover].count) - 12 + 'px' }"
     >
       {{ points[hover].from }} ~ {{ points[hover].to }}, <b>{{ points[hover].count }}건</b>, 클릭해 사례 조회
+    </div>
+    <div
+      v-if="markerTip"
+      class="pointer-events-none absolute z-10 w-max max-w-[300px] rounded-lg bg-[#242a35] px-3 py-2 text-[12px] leading-snug text-white shadow-[0_6px_18px_#242a3530]"
+      :style="markerTip.style"
+    >
+      <p v-for="m in markerTip.g.items" :key="m.label" class="[&:not(:first-child)]:mt-2">
+        <b class="font-semibold">{{ tipDate(m) }} · {{ tipCategory(m) || m.label }}</b>
+        <span v-if="m.description" class="mt-0.5 block text-white/85">{{ m.description }}</span>
+      </p>
+      <p v-if="markerClickable" class="mt-2 border-t border-white/15 pt-1.5 text-white/65">클릭해 이 대책 보기</p>
     </div>
     <p v-if="markerSummary" class="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-chart-label" :title="markerSummary.full">
       <span class="inline-block h-3 shrink-0 border-l-[1.5px] border-dashed border-sk-orange" />

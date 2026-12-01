@@ -14,7 +14,8 @@ const props = defineProps({ title: String, from: String, to: String, yLabel: Str
 const router = useRouter()
 const meta = useMeta()
 // 점선 읽는 법: 효과 판정 화면은 품질관리자만 열 수 있다
-const hint = computed(() => `점선은 대책을 현장에 시행한 날입니다. 점선 뒤에 건수가 줄었는지 보세요.${auth.user?.role === 'QUALITY' ? ' 효과 판정은 알림 및 재발 관리에서 합니다.' : ''}`)
+const canOpenAction = computed(() => auth.user?.role === 'QUALITY')
+const hint = computed(() => `점선은 대책을 현장에 시행한 날입니다. 위에 마우스를 올리면 무슨 대책인지 보입니다${canOpenAction.value ? '. 누르면 알림 및 재발 관리에서 그 대책을 열고, 효과 판정도 거기서 합니다' : ''}. 점선 뒤에 건수가 줄었는지 보세요.`)
 // 선택한 제품·불량 유형은 브라우저에 기억해 다른 화면에 다녀오거나 새로고침해도 유지한다
 // (품질·CS 대시보드 따로: 위젯 제목은 사용자가 바꿀 수 있어 y축 이름으로 구분)
 const storeKey = `rma.trend.${props.yLabel || 'default'}`
@@ -55,6 +56,10 @@ watch(
   { immediate: true },
 )
 
+function openAction(m) {
+  router.push({ path: '/quality/recurrence', query: { recurId: m.id } })
+}
+
 function select(p) {
   router.push({ path: '/rmas', query: { from: p.from, to: p.to, product: product.value || undefined, defectType: defectType.value || undefined } })
 }
@@ -70,6 +75,6 @@ function select(p) {
     <p class="-mt-1 mb-1 text-[12px] text-chart-label">{{ yLabel }}</p>
     <Skeleton v-if="!data" :style="{ height: chartHeight + 'px' }" />
     <p v-else-if="!data.points.some((p) => p.count)" :style="{ height: chartHeight + 'px' }" class="flex items-center justify-center text-sm text-muted-foreground">선택 조건에 발생 사례가 없습니다</p>
-    <WeeklyChart v-else :points="data.points" :markers="data.countermeasures" :y-label="yLabel" :hint="hint" :height="chartHeight" @select="select" />
+    <WeeklyChart v-else :points="data.points" :markers="data.countermeasures" :y-label="yLabel" :hint="hint" :height="chartHeight" :marker-clickable="canOpenAction" @select="select" @select-marker="openAction" />
   </Card>
 </template>

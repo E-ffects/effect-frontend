@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { ArrowUpRight, Link2 } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import CauseLocation from '@/components/case/CauseLocation.vue'
+import SimilarCaseDialog from '@/components/case/SimilarCaseDialog.vue'
 import { fmtDate } from '@/lib/api'
 import { EVIDENCE, RECURRENCE, pick } from '@/lib/caseLabels'
 
@@ -50,6 +51,13 @@ const TABS = computed(() => [
   { key: 'recur', label: '재발·개선', sub: '재발 판정 · 개선안', note: rec.value ? pick(RECURRENCE, rec.value.status).label : '-' },
 ])
 const tab = ref('cause')
+// 유사 사례를 누르면 그 RMA를 요약한 팝업
+const picked = ref(null)
+const pickedOpen = ref(false)
+function pick_(s) {
+  picked.value = s
+  pickedOpen.value = true
+}
 </script>
 
 <template>
@@ -112,7 +120,7 @@ const tab = ref('cause')
     <!-- 원인 후보 -->
     <section v-show="tab === 'cause'" :class="card">
       <header class="flex items-center gap-2">
-        <h3 class="text-[15px] font-bold">원인 후보</h3>
+        <h3 class="text-[15px] font-bold">원인 상세 및 후보</h3>
         <span class="ml-auto text-xs text-muted-foreground">과거 확정·추정 사례 대조 · 상태: 제시</span>
       </header>
       <div>
@@ -205,10 +213,10 @@ const tab = ref('cause')
 
     <!-- 영향 Lot -->
     <section v-show="tab === 'impact'" :class="card">
-      <header class="flex items-center gap-2">
+      <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 class="text-[15px] font-bold">영향 후보 Lot</h3>
         <span class="text-sm text-muted-foreground tabular">{{ lots.total }}개</span>
-        <span class="ml-auto text-xs text-muted-foreground">같은 설비 ±{{ lots.window_hours || 24 }}시간 또는 같은 자재 Lot · QA 확인용</span>
+        <span class="text-xs text-muted-foreground">같은 설비 ±{{ lots.window_hours || 24 }}시간 또는 같은 자재 Lot · QA 확인용</span>
       </header>
       <div>
         <div class="mt-3 overflow-x-auto">
@@ -245,7 +253,8 @@ const tab = ref('cause')
         <h3 class="text-[15px] font-bold">유사 사례 <span class="text-sm font-normal text-muted-foreground">같은 증상 · 분석 시점 이전 확정분</span></h3>
       </header>
       <ul class="mt-3 grid gap-2 md:grid-cols-2">
-        <li v-for="s in r.similar_cases" :key="s.rma_id" class="rounded-lg border p-3 text-xs">
+        <li v-for="s in r.similar_cases" :key="s.rma_id">
+         <button type="button" class="block w-full rounded-lg border p-3 text-left text-xs transition-colors hover:border-[#cfd3da] hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50" :aria-label="`${s.rma_id} 요약 보기`" @click="pick_(s)">
           <div class="flex items-center gap-2">
             <b class="text-[13px] font-semibold tabular">{{ s.rma_id }}</b>
             <Badge :tone="s.certainty === 'CONFIRMED' ? 'green' : 'blue'">{{ s.certainty === 'CONFIRMED' ? '확정 원인' : '추정 원인' }}</Badge>
@@ -253,9 +262,11 @@ const tab = ref('cause')
           </div>
           <p class="mt-1 text-[#3b404a]">{{ s.cause_code }}<template v-if="s.equipment_id"> · {{ s.equipment_id }}</template> · {{ fmtDate(s.opened_at) }}</p>
           <p class="mt-1 line-clamp-2 text-muted-foreground">{{ s.snippet }}</p>
+         </button>
         </li>
         <li v-if="!r.similar_cases?.length" class="text-xs text-muted-foreground">분석 시점 이전에 확정된 같은 증상 사례가 없습니다.</li>
       </ul>
+      <SimilarCaseDialog v-model:open="pickedOpen" :similar="picked" />
     </section>
   </div>
 </template>

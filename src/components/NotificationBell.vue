@@ -1,4 +1,5 @@
 <script setup>
+import { alertLabel } from '@/lib/alertLabel'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import NotificationStack from './NotificationStack.vue'
@@ -141,7 +142,7 @@ async function load() {
   for (const a of fresh.filter((a) => TOAST_TYPES.includes(a.type) && !shown.has(a.id)).reverse()) {
     shown.add(a.id)
     toast({
-      title: `[${a.type}] ${a.target_label}`,
+      title: `[${a.type}] ${alertLabel(a.target_label)}`,
       description: a.reason,
       tone: a.type === '고위험' ? 'red' : 'purple',
       duration: 10000,

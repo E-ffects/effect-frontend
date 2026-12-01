@@ -139,7 +139,7 @@ const suspectColor = (region) => (regionRank.value[region] !== undefined ? RANK[
       </span>
     </div>
 
-    <div class="mt-4 grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="mt-4 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <!-- 3D: 제품 스택업 모델 (버튼을 눌렀을 때만 불러온다) -->
       <div v-if="view === '3d'" class="md:col-span-2">
         <PcbStack3D :result="r" :part-no="partNo" />
@@ -334,23 +334,24 @@ const suspectColor = (region) => (regionRank.value[region] !== undefined ? RANK[
 
       <!-- 생산 라인 19공정 (compact면 단면 옆에) -->
       <div :class="compact ? 'self-center' : 'mt-1 md:col-span-2'">
-        <p class="mb-2 text-xs font-semibold text-muted-foreground">생산 라인<template v-if="r.trace_summary?.lot_id"> · Lot {{ r.trace_summary.lot_id }}</template></p>
-        <ol class="grid grid-cols-3 gap-1.5 sm:grid-cols-5" :class="compact ? '' : 'xl:grid-cols-10'" aria-label="생산 공정 19단계">
+        <p class="mb-2.5 text-[13px] font-semibold text-[#3a404b]">생산 라인<template v-if="r.trace_summary?.lot_id"> · Lot {{ r.trace_summary.lot_id }}</template></p>
+        <ol class="grid grid-cols-3 gap-2" :class="compact ? 'xl:grid-cols-4' : 'sm:grid-cols-5 xl:grid-cols-10'" aria-label="생산 공정 19단계">
           <li
             v-for="[id, name] in PROCESSES" :key="id"
-            class="relative rounded-md border px-1 py-1.5 text-center text-[11px] leading-tight"
+            class="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-1.5 py-2 text-center text-[12.5px] leading-tight"
             :class="!procRanks[id]?.length && escape?.detection_process_id !== id ? 'border-[#e3e5e9] bg-[#f6f7f9] text-[#5f6673]' : 'font-semibold'"
             :style="procRanks[id]?.length ? { background: RANK[procRanks[id][0]].soft, borderColor: RANK[procRanks[id][0]].fill, color: RANK[procRanks[id][0]].text } : escape?.detection_process_id === id ? { background: RANK[2].soft, borderColor: RANK[2].fill, color: RANK[2].text } : {}"
             :title="id"
           >
-            <span v-if="procRanks[id]?.length" class="absolute -top-2 left-1/2 flex -translate-x-1/2 items-center gap-0.5">
+            <!-- 순위 배지는 이름 앞에 나란히: 글자를 가리지 않고 눈에 띄게 -->
+            <span v-if="procRanks[id]?.length" class="flex shrink-0 items-center gap-0.5">
               <span
                 v-for="rk in procRanks[id]" :key="rk"
-                class="grid size-4 place-items-center rounded-full text-[10px] font-bold text-white ring-1 ring-white"
+                class="grid size-5 place-items-center rounded-full text-[11px] font-bold text-white"
                 :style="{ background: RANK[rk].fill }"
               >{{ rk + 1 }}</span>
             </span>
-            {{ name }}
+            <span>{{ name }}</span>
           </li>
         </ol>
         <p v-if="unmappedProcCands.length" class="mt-1.5 text-[11px] text-muted-foreground">
@@ -361,10 +362,10 @@ const suspectColor = (region) => (regionRank.value[region] !== undefined ? RANK[
             <b class="text-[#4b5566]">왜 못 걸렀나 · {{ escape.escape_name }}</b><template v-if="escape.equipment_id"> ({{ escape.equipment_id }})</template><br />
             <span class="text-muted-foreground">{{ escape.summary }}</span>
           </p>
-          <p v-if="lots.total" class="rounded-[10px] border bg-[#f7f8fa] px-3 py-2 text-[#3a404b]">
-            <b>영향 후보 Lot {{ lots.total }}개</b> <span class="text-muted-foreground">(같은 설비·자재 {{ lots.window_hours }}시간 이내)</span>
-            <template v-if="topLot"><br />{{ topLot.lot_id }}<template v-if="sameEquip(topLot)"> — {{ sameEquip(topLot).equipment_id }} {{ sameEquip(topLot).gap_hours }}시간 차이</template><template v-if="topLot.known_returns"> · 이미 반품 {{ topLot.known_returns }}건</template></template>
-          </p>
+          <div v-if="lots.total" class="rounded-[10px] border bg-[#f7f8fa] px-3 py-2 text-left text-[#3a404b]">
+            <p class="flex flex-wrap items-baseline gap-x-2"><b>영향 후보 Lot {{ lots.total }}개</b> <span class="text-muted-foreground">(같은 설비·자재 {{ lots.window_hours }}시간 이내)</span></p>
+            <p v-if="topLot" class="mt-1">{{ topLot.lot_id }}<template v-if="sameEquip(topLot)"> — {{ sameEquip(topLot).equipment_id }} {{ sameEquip(topLot).gap_hours }}시간 차이</template><template v-if="topLot.known_returns"> · 이미 반품 {{ topLot.known_returns }}건</template></p>
+          </div>
         </div>
       </div>
     </div>

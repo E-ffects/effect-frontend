@@ -82,7 +82,7 @@ const comp = {
   },
   render() {
     if (trig.value) trig.value.style.transform = `scale(${TS.x.toFixed(4)})`
-    if (chev.value) chev.value.style.transform = `translateY(-50%) rotate(${(180 * C.x).toFixed(2)}deg)`
+    if (chev.value) chev.value.style.transform = `rotate(${(180 * C.x).toFixed(2)}deg)`
     const a = front === 0 ? slotA.value : slotB.value
     const b = front === 0 ? slotB.value : slotA.value
     if (a && b) {

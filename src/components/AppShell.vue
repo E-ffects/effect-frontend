@@ -5,7 +5,7 @@ import { AlertTriangle, LogOut, Sparkles } from 'lucide-vue-next'
 import BrandMark from './BrandMark.vue'
 import NotificationBell from './NotificationBell.vue'
 import AgentPanel from './AgentPanel.vue'
-import { api, MOCK } from '@/lib/api'
+import { api } from '@/lib/api'
 import { useMeta } from '@/lib/meta'
 import { aiState, auth, clearSession, NOT_READY } from '@/lib/state'
 
@@ -44,10 +44,6 @@ async function checkAi() {
   }
 }
 
-async function toggleAi() {
-  aiState.available = (await api('/ai/toggle', { method: 'POST', body: { available: !aiState.available } })).available
-}
-
 let timer
 onMounted(() => {
   checkAi()
@@ -82,18 +78,6 @@ async function logout() {
           </RouterLink>
         </nav>
         <div class="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
-          <!-- 시연용 장애 전환(/ai/toggle)은 목업 모드에서만. 실제 연결에서는 상태 표시만 한다 -->
-          <component
-            :is="MOCK ? 'button' : 'span'"
-            :class="MOCK ? 'hover:bg-muted' : ''"
-            class="hidden items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-[12px] text-muted-foreground sm:flex"
-            :title="MOCK ? `AI 엔진: ${aiState.provider || '확인 중'}. 시연용: 클릭하면 AI 서비스 장애 상황을 켜고 끕니다` : `AI 엔진: ${aiState.provider || '확인 중'}`"
-            @click="MOCK && toggleAi()"
-          >
-            <span :class="aiState.available ? 'bg-emerald-500' : 'bg-red-500'" class="size-1.5 rounded-full" />
-            AI {{ aiState.available ? '정상' : '장애' }}
-            <span v-if="aiState.available && aiState.provider" class="hidden text-muted-foreground/70 xl:inline">{{ aiState.provider }}</span>
-          </component>
           <RouterLink
             to="/m"
             class="flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#04050c] px-2.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#151828] md:hidden"

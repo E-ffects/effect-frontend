@@ -5,7 +5,8 @@ import { restoreQuery, saveQuery } from './lib/persist'
 const routes = [
   { path: '/', redirect: () => (auth.token ? homePath() : '/login') },
   { path: '/login', component: () => import('./views/LoginView.vue'), meta: { public: true, bare: true } },
-  { path: '/signup', component: () => import('./views/SignupView.vue'), meta: { public: true, bare: true } },
+  // 공개 회원가입 API가 없어져 가입 화면은 열지 않는다 (SignupView 코드는 남겨 둠)
+  { path: '/signup', redirect: '/login' },
   { path: '/error', component: () => import('./views/ErrorView.vue'), meta: { public: true, bare: true } },
   { path: '/m', component: () => import('./views/MobileChatView.vue'), meta: { bare: true } },
   { path: '/quality/dashboard', component: () => import('./views/QualityDashboard.vue'), meta: { role: 'QUALITY' } },

@@ -30,7 +30,7 @@ const CLASSIFICATION = {
   CLASSIFIED: { label: '분류 완료', tone: 'blue' },
   INSUFFICIENT_INFO: { label: '정보 부족', tone: 'gray' },
   UNCLASSIFIED: { label: '미분류', tone: 'gray' },
-  SYNTHETIC_REFERENCE: { label: '기존 사례', tone: 'outline' },
+  SYNTHETIC_REFERENCE: { label: '분류 완료', tone: 'blue' },
 }
 const toOptions = (map) => Object.entries(map).map(([value, v]) => ({ value, label: v.label }))
 const SEVERITIES = Array.from({ length: 10 }, (_, i) => String(9 - i))
@@ -212,7 +212,7 @@ const ALL_COLUMNS = [
   { key: 'classification_status', label: '분류 상태', w: '8%' }, { key: 'claimed_defect_qty', label: '수량', w: '5%' },
   { key: 'analysis_level', label: '수준', w: '5%' }, { key: 'severity', label: '심각도', w: '6%', quality: true },
   { key: 'cs_status', label: '처리 상태', w: '7%' }, { key: null, label: '경과', w: '6%' },
-  { key: null, label: '재발', w: '7%', quality: true, center: true },
+  { key: null, label: '특이사항', w: '7%', quality: true, center: true },
 ]
 const columns = computed(() => ALL_COLUMNS.filter((c) => !c.quality || quality.value))
 const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
@@ -233,7 +233,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
     </div>
     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
       <Select v-model="draft.product" placeholder="제품 전체" :options="(meta?.products || []).map((p) => ({ value: p.part_no, label: p.part_no }))" />
-      <Select v-model="draft.classification" placeholder="분류 상태 전체" :options="toOptions(CLASSIFICATION)" />
+      <Select v-model="draft.classification" placeholder="분류 상태 전체" :options="toOptions(CLASSIFICATION).filter((o) => o.value !== 'SYNTHETIC_REFERENCE')" />
       <Select v-model="draft.status" placeholder="처리 상태 전체" :options="toOptions(CS_STATUS)" />
       <template v-if="quality">
         <Select v-model="draft.severity" placeholder="심각도 전체" :options="SEVERITIES" />
@@ -273,7 +273,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
       <colgroup><col v-for="c in columns" :key="c.label" :style="{ width: c.w }" /></colgroup>
       <thead class="border-b border-[#ced4da] bg-[#e9ecef] text-xs font-semibold text-[#212529]">
         <tr>
-          <th v-for="c in columns" :key="c.label" :class="c.center ? 'text-center' : 'text-left'" class="px-3 py-3 font-semibold">
+          <th v-for="c in columns" :key="c.label" :class="c.center ? 'text-center' : 'text-left'" class="px-1.5 py-3 font-semibold">
             <button
               v-if="c.key" :class="sortOf(c.key) ? 'font-bold text-foreground' : ''" class="inline-flex items-center gap-1 hover:text-foreground"
               title="클릭할 때마다 내림차순 → 오름차순 → 해제, 여러 열을 함께 정렬할 수 있습니다" @click="setSort(c.key)"
@@ -290,7 +290,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
       </thead>
       <tbody>
         <template v-if="loading && !data">
-          <tr v-for="i in 10" :key="i" class="border-b"><td :colspan="columns.length" class="px-3 py-2.5"><Skeleton class="h-5" /></td></tr>
+          <tr v-for="i in 10" :key="i" class="border-b"><td :colspan="columns.length" class="px-1.5 py-2.5"><Skeleton class="h-5" /></td></tr>
         </template>
         <tr v-else-if="failed && !data"><td :colspan="columns.length" class="py-16 text-center text-sm text-muted-foreground">잠시 후 다시 시도하세요 <Button variant="link" size="sm" @click="load">재시도</Button></td></tr>
         <tr v-else-if="data && !data.items.length">
@@ -301,22 +301,22 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
           class="cursor-pointer border-b hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
           @click="openCase(r.rma_id)" @keydown.enter="openCase(r.rma_id)"
         >
-          <td class="px-3 py-2.5 font-medium">{{ r.rma_id }}</td>
-          <td class="whitespace-nowrap px-3 py-2.5 tabular">{{ fmtShortDate(r.opened_at) }}</td>
-          <td class="truncate px-3 py-2.5" :title="r.reported_part_no">{{ r.reported_part_no }}</td>
-          <td class="truncate px-3 py-2.5" :title="stageLabel(r.detection_stage)">{{ stageLabel(r.detection_stage) || '—' }}</td>
-          <td class="truncate px-3 py-2.5" :title="r.major_name">{{ r.major_name || '—' }}</td>
-          <td class="truncate px-3 py-2.5" :title="r.minor_name">{{ r.minor_name || '—' }}</td>
-          <td class="px-3 py-2.5"><Badge v-if="r.classification_status" :tone="pick(CLASSIFICATION, r.classification_status).tone">{{ pick(CLASSIFICATION, r.classification_status).label }}</Badge><span v-else class="text-muted-foreground">—</span></td>
-          <td class="px-3 py-2.5 tabular">{{ r.claimed_defect_qty }}</td>
-          <td class="px-3 py-2.5"><Badge v-if="r.analysis_level" :tone="LEVEL_TONE[r.analysis_level]">{{ r.analysis_level }}</Badge><span v-else class="text-muted-foreground">—</span></td>
-          <td v-if="quality" class="px-3 py-2.5"><Badge v-if="r.severity != null" :tone="severityTone(r.severity)">{{ r.severity }}</Badge><span v-else class="text-muted-foreground">—</span></td>
-          <td class="px-3 py-2.5"><Badge :tone="pick(CS_STATUS, r.cs_status).tone">{{ pick(CS_STATUS, r.cs_status).label }}</Badge></td>
-          <td class="px-3 py-2.5 tabular" :class="r.cs_status !== 'CLOSED' && elapsedDays(r.opened_at) > 7 ? 'font-medium text-orange-600' : ''">
+          <td class="px-1.5 py-2.5 font-medium">{{ r.rma_id }}</td>
+          <td class="whitespace-nowrap px-1.5 py-2.5 tabular">{{ fmtShortDate(r.opened_at) }}</td>
+          <td class="truncate px-1.5 py-2.5" :title="r.reported_part_no">{{ r.reported_part_no }}</td>
+          <td class="truncate px-1.5 py-2.5" :title="stageLabel(r.detection_stage)">{{ stageLabel(r.detection_stage) || '—' }}</td>
+          <td class="truncate px-1.5 py-2.5" :title="r.major_name">{{ r.major_name || '—' }}</td>
+          <td class="truncate px-1.5 py-2.5" :title="r.minor_name">{{ r.minor_name || '—' }}</td>
+          <td class="px-1.5 py-2.5"><Badge v-if="r.classification_status" :tone="pick(CLASSIFICATION, r.classification_status).tone">{{ pick(CLASSIFICATION, r.classification_status).label }}</Badge><span v-else class="text-muted-foreground">—</span></td>
+          <td class="px-1.5 py-2.5 tabular">{{ r.claimed_defect_qty }}</td>
+          <td class="px-1.5 py-2.5"><Badge v-if="r.analysis_level" :tone="LEVEL_TONE[r.analysis_level]">{{ r.analysis_level }}</Badge><span v-else class="text-muted-foreground">—</span></td>
+          <td v-if="quality" class="px-1.5 py-2.5"><Badge v-if="r.severity != null" :tone="severityTone(r.severity)">{{ r.severity }}</Badge><span v-else class="text-muted-foreground">—</span></td>
+          <td class="px-1.5 py-2.5"><Badge :tone="pick(CS_STATUS, r.cs_status).tone">{{ pick(CS_STATUS, r.cs_status).label }}</Badge></td>
+          <td class="px-1.5 py-2.5 tabular" :class="r.cs_status !== 'CLOSED' && elapsedDays(r.opened_at) > 7 ? 'font-medium text-orange-600' : ''">
             <template v-if="r.cs_status !== 'CLOSED'">{{ elapsedDays(r.opened_at) }}일</template>
             <span v-else class="text-muted-foreground">—</span>
           </td>
-          <td v-if="quality" class="px-3 py-2.5 text-center">
+          <td v-if="quality" class="px-1.5 py-2.5 text-center">
             <span v-if="r.recurrence_verdict" class="inline-flex flex-wrap items-center justify-center gap-1">
               <Badge :tone="pick(RECURRENCE, r.recurrence_verdict).tone">{{ pick(RECURRENCE, r.recurrence_verdict).label }}</Badge>
               <Badge v-if="r.same_lot_followup" tone="gray" title="같은 Lot에서 이미 반품이 접수된 동일 재발 사건의 후속 반품">후속 반품</Badge>

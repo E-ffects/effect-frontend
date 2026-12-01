@@ -212,7 +212,7 @@ const csResult = computed(() => analysis.value?.result)
         <template v-if="quality">
           <div v-if="running" class="grid gap-4"><Skeleton class="h-64 rounded-[14px]" /><Skeleton class="h-48 rounded-[14px]" /></div>
           <div v-else-if="finished" class="grid gap-4">
-            <CauseDecision :rma-id="rma.rma_id" :analysis="analysis" :level="level" :approval-status="rma.approval_status" @decided="refresh" />
+            <CauseDecision :rma-id="rma.rma_id" :analysis="analysis" :level="level" :approval-status="rma.approval_status" :recurrence="analysis.result?.recurrence_check?.status" @decided="refresh" />
             <RecurrenceDecide v-if="['APPROVED', 'CONFIRMED'].includes(rma.approval_status)" :rma-id="rma.rma_id" :ai="analysis.result?.recurrence_check" @decided="refresh" />
             <CaseOutput :result="analysis.result" :trace="analysis.trace" />
           </div>

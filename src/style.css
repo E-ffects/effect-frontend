@@ -208,3 +208,17 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* 모든 표: 열 너비를 같게 나누고 글자는 가운데로 맞춘다. 표마다 달랐던 좌·우·중앙 정렬과 열 간격을 한 규칙으로 통일 */
+table {
+  table-layout: fixed;
+}
+table col {
+  width: auto !important;
+}
+table th,
+table td {
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+}

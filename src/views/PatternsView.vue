@@ -35,10 +35,12 @@ const causeRows = computed(() =>
       ]
     : [],
 )
-// 주요 원인 분포: 세로 막대 그래프 (상위 12개)
-const causeTiles = computed(() => (list.value?.causes || []).slice(0, 12))
+// 주요 원인 분포: '미확정'을 제외한 확정 원인 상위 12개
+const resolvedCauses = computed(() => (list.value?.causes || []).filter((c) => c.cause && c.cause !== '미확정'))
+const causeTiles = computed(() => resolvedCauses.value.slice(0, 12))
 const creatingReport = ref(false)
-const selectedId = computed(() => route.query.patternId || list.value?.patterns[0]?.pattern_id || null)
+const patterns = computed(() => (list.value?.patterns || []).filter((p) => p.defect_type !== '미확정'))
+const selectedId = computed(() => route.query.patternId || patterns.value[0]?.pattern_id || null)
 
 async function createPatternReport() {
   if (!selectedId.value || creatingReport.value) return
@@ -111,7 +113,7 @@ function select(id) {
 <template>
   <PageHead :crumb="false" title="불량 패턴 및 주요 원인 분석" description="PCB 반복 불량(같은 패턴 2건 이상)의 주요 원인과 근거 사례를 함께 확인하세요." />
 
-  <Card class="mb-4" title="주요 원인 분포" :description="`선택 기간과 제품의 주요 원인별 건수${(list?.causes.length || 0) > 12 ? `, 상위 12개 (전체 ${list.causes.length}개)` : ''}${causeTiles.length > 6 ? ', 좌우로 스크롤하면 나머지 원인이 보입니다' : ''}`" :padded="false">
+  <Card class="mb-4" title="주요 원인 분포" :description="`선택 기간과 제품의 주요 원인별 건수${resolvedCauses.length > 12 ? `, 상위 12개 (전체 ${resolvedCauses.length}개)` : ''}${causeTiles.length > 6 ? ', 좌우로 스크롤하면 나머지 원인이 보입니다' : ''}`" :padded="false">
     <div class="px-5 pb-4 pt-1">
       <Skeleton v-if="!list" class="h-44" />
       <p v-else-if="!causeTiles.length" class="py-8 text-center text-sm text-muted-foreground">집계된 원인이 없습니다</p>
@@ -122,7 +124,7 @@ function select(id) {
   <!-- 순위표와 근거 RMA는 위아래 끝을 맞춘다: 높이는 순위표 내용이 정하고(최소 460px · 최대 표 860px),
        근거 박스는 그 높이에 맞춰 안에서 스크롤 → 제품 필터로 행이 줄어도 표 아래에 빈칸이 생기지 않는다 -->
   <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-    <Card class="min-h-[420px] min-w-0 xl:col-span-2" title="반복 불량 패턴 순위" :description="list ? `행을 누르면 오른쪽 근거가 갱신됩니다 (${list.patterns.length}개 패턴)` : '행을 누르면 오른쪽 근거가 갱신됩니다'" :padded="false">
+    <Card class="min-h-[420px] min-w-0 xl:col-span-2" title="반복 불량 패턴 순위" :description="list ? `행을 누르면 오른쪽 근거가 갱신됩니다 (${patterns.length}개 패턴)` : '행을 누르면 오른쪽 근거가 갱신됩니다'" :padded="false">
       <template #actions>
         <div class="flex flex-wrap items-center gap-2">
           <Select v-model="product" size="sm" placeholder="전체 PCB 제품" :options="(meta?.products || []).map((p) => ({ value: p.code, label: `${p.code} ${p.name}` }))" @update:model-value="applyProduct" />
@@ -131,14 +133,14 @@ function select(id) {
       </template>
       <div class="px-4 pb-4 pt-3 sm:px-5">
         <Skeleton v-if="!list" class="h-64" />
-        <p v-else-if="!list.patterns.length" class="py-16 text-center text-sm text-muted-foreground">선택한 조건에 반복 불량 패턴이 없습니다</p>
+        <p v-else-if="!patterns.length" class="py-16 text-center text-sm text-muted-foreground">선택한 조건에 반복 불량 패턴이 없습니다</p>
         <div v-else class="max-h-[860px] overflow-x-auto overflow-y-auto">
         <table class="w-full min-w-[600px] text-sm">
           <thead class="sticky top-0 z-10 bg-card text-xs text-muted-foreground">
             <tr><th class="py-2 text-left font-medium">순위</th><th class="text-left font-medium">패턴 ID</th><th class="text-left font-medium">제품</th><th class="text-left font-medium">불량 유형</th><th class="text-left font-medium">심각도</th><th class="text-right font-medium">발생</th><th class="text-right font-medium">점수</th><th class="pl-4 text-left font-medium">주요 원인</th></tr>
           </thead>
           <tbody>
-            <tr v-for="(p, i) in list.patterns" :key="p.pattern_id" :class="selectedId === p.pattern_id ? 'bg-muted' : 'hover:bg-muted/50'" class="cursor-pointer border-t" @click="select(p.pattern_id)">
+            <tr v-for="(p, i) in patterns" :key="p.pattern_id" :class="selectedId === p.pattern_id ? 'bg-muted' : 'hover:bg-muted/50'" class="cursor-pointer border-t" @click="select(p.pattern_id)">
               <td class="py-2.5 tabular text-muted-foreground">{{ i + 1 }}</td>
               <td class="py-2.5 font-medium">{{ p.pattern_id }}</td>
               <td class="py-2.5">{{ p.product }}</td>

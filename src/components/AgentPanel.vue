@@ -63,28 +63,61 @@ const suggestions = computed(() => {
       { key: 'analysis', needsTarget: true, label: isCs.value ? '고객 응대 방안을 요약해줘' : '분석 결과와 승인 상태를 요약해줘' },
     ]
   }
-  // 3) 그 외 화면: 화면별 제안 → 관련 화면으로 안내
+  // 3) 그 외 화면: 화면마다 다른 제안 (같은 문장을 다른 화면에서 다시 쓰지 않는다) → 관련 화면으로 안내
   const path = route.path
   const go = (label, to, reply) => ({ label, to, reply })
-  if (isCs.value) {
-    const intake = go('새 반품을 접수하고 싶어', { path: '/cs/intake', query: { from: 'agent' } }, '접수 화면을 열었습니다. 저장하면 새 RMA 상세로 이동하고, 여기에 분석 진행 상태를 보여 드립니다.')
-    const find = go('접수된 RMA를 찾아보고 싶어', '/rmas', 'RMA 조회를 열었습니다. 사례를 열면 상세 설명과 유사 사례를 바로 물어볼 수 있습니다.')
-    if (path === '/cs/dashboard') return [intake, find, go('처리 상태별 건수를 보고 싶어', '/rmas', 'RMA 조회에서 상태별로 확인할 수 있습니다. 사례를 열면 고객 응대 요약도 볼 수 있습니다.')]
-    if (path === '/cs/intake') return [find, go('대시보드로 돌아가고 싶어', '/cs/dashboard', '대시보드를 열었습니다.')]
-    return [intake, go('대시보드를 보고 싶어', '/cs/dashboard', '대시보드를 열었습니다.')]
-  }
-  const approvals = go('승인 대기 중인 건을 보여줘', '/quality/approvals', '원인 판정을 열었습니다. 사례를 열면 원인 후보와 근거를 물어볼 수 있습니다.')
-  const recurrence = go('재발이 의심되는 건을 확인해줘', '/quality/recurrence', '재발 관리를 열었습니다.')
-  const patterns = go('불량 패턴 추이를 보고 싶어', '/quality/patterns', '불량 패턴 분석을 열었습니다. 패턴을 선택하면 원인·유출·추이를 설명해 드립니다.')
-  const rmas = go('RMA를 찾아서 원인을 보고 싶어', '/rmas', 'RMA 조회를 열었습니다. 사례를 열면 원인 후보와 유사 사례를 바로 물어볼 수 있습니다.')
-  const reports = go('AI 보고서를 만들고 싶어', '/quality/reports', 'AI 보고서를 열었습니다.')
-  if (path === '/quality/dashboard') return [approvals, recurrence, patterns]
-  if (path === '/rmas') return [approvals, recurrence, patterns]
-  if (path === '/quality/approvals') return [rmas, recurrence, patterns]
-  if (path === '/quality/patterns') return [rmas, recurrence, reports]
-  if (path === '/quality/recurrence') return [approvals, patterns, rmas]
-  if (path === '/quality/reports') return [patterns, approvals, rmas]
-  return [approvals, patterns, rmas]
+  const OPENED = (name, more) => `${name} 화면을 열었습니다.${more ? ` ${more}` : ''}`
+  const bySet = isCs.value
+    ? {
+        '/cs/dashboard': [
+          go('새 반품을 접수하고 싶어', { path: '/cs/intake', query: { from: 'agent' } }, '접수 화면을 열었습니다. 저장하면 새 RMA 상세로 이동하고, 여기에 분석 진행 상태를 보여 드립니다.'),
+          go('회신 후 답이 없는 건을 확인하고 싶어', '/rmas', OPENED('RMA 조회', '사례를 열면 진행 상태와 고객 안내 사항을 정리해 드립니다.')),
+          go('오래 걸리는 건부터 확인하고 싶어', { path: '/rmas', query: { overDays: '5' } }, OPENED('경과일 5일 초과 RMA 조회', '사례를 열면 지연 사유와 처리방안을 물어볼 수 있습니다.')),
+        ],
+        '/cs/intake': [
+          go('접수 전에 비슷한 기존 사례가 있는지 보고 싶어', '/rmas', OPENED('RMA 조회', '같은 고객이나 제품으로 찾아보세요.')),
+          go('방금 접수한 건의 진행 상태를 보고 싶어', '/rmas', OPENED('RMA 조회', '가장 최근 접수 건을 열면 분석 진행 상태가 보입니다.')),
+          go('접수를 마치고 대시보드로 돌아가고 싶어', '/cs/dashboard', '대시보드를 열었습니다.'),
+        ],
+        '/rmas': [
+          go('접수한 지 3일 넘은 건만 보고 싶어', { path: '/rmas', query: { overDays: '3' } }, OPENED('경과일 3일 초과 RMA 조회', '조건은 표 위쪽에서 바꿀 수 있습니다.')),
+          go('새 반품 접수 화면으로 가고 싶어', { path: '/cs/intake', query: { from: 'agent' } }, '접수 화면을 열었습니다.'),
+          go('처리 현황을 한눈에 보고 싶어', '/cs/dashboard', '대시보드를 열었습니다.'),
+        ],
+      }
+    : {
+        '/quality/dashboard': [
+          go('오늘 먼저 처리할 승인 건이 뭐야?', '/quality/approvals', OPENED('원인 판정', 'L3 판정 대기 건부터 확인하세요. 사례를 열면 원인 후보와 근거를 물어볼 수 있습니다.')),
+          go('반복 불량이 많은 제품을 패턴에서 보고 싶어', '/quality/patterns', OPENED('불량 패턴 분석', '패턴을 선택하면 원인·유출·추이를 설명해 드립니다.')),
+          go('새로 들어온 알림을 확인하고 싶어', '/quality/recurrence', OPENED('알림 및 재발 관리', '')),
+        ],
+        '/rmas': [
+          go('접수한 지 7일 넘은 RMA만 보고 싶어', { path: '/rmas', query: { overDays: '7' } }, OPENED('경과일 7일 초과 RMA 조회', '조건은 표 위쪽에서 바꿀 수 있습니다.')),
+          go('재발이 의심되는 RMA를 따로 보고 싶어', '/quality/recurrence', OPENED('알림 및 재발 관리', '')),
+          go('이 RMA들을 AI 보고서로 정리하고 싶어', '/quality/reports', OPENED('AI 보고서', 'RMA를 하나 골라 보고서를 만들 수 있습니다.')),
+        ],
+        '/quality/approvals': [
+          go('승인 대기 건의 근거 사례를 RMA에서 확인하고 싶어', '/rmas', OPENED('RMA 조회', '사례를 열면 원인 후보와 유사 사례를 물어볼 수 있습니다.')),
+          go('같은 원인이 반복되는지 패턴으로 확인하고 싶어', '/quality/patterns', OPENED('불량 패턴 분석', '')),
+          go('판정한 내용을 보고서로 남기고 싶어', '/quality/reports', OPENED('AI 보고서', '')),
+        ],
+        '/quality/patterns': [
+          go('이 패턴이 의심되는 RMA 목록을 열어줘', '/rmas', OPENED('RMA 조회', '')),
+          go('패턴 분석 보고서를 만들어줘', { path: '/quality/reports', query: { mode: 'pattern' } }, OPENED('패턴 보고서', '')),
+          go('이 패턴이 다시 나타났는지 확인하고 싶어', '/quality/recurrence', OPENED('알림 및 재발 관리', '')),
+        ],
+        '/quality/recurrence': [
+          go('즐겨찾기한 알림만 보고 싶어', { path: '/quality/recurrence', query: { tab: '즐겨찾기' } }, '즐겨찾기 탭을 열었습니다.'),
+          go('재발한 건의 원래 사례를 찾고 싶어', '/rmas', OPENED('RMA 조회', '')),
+          go('재발 원인을 패턴 단위로 보고 싶어', '/quality/patterns', OPENED('불량 패턴 분석', '')),
+        ],
+        '/quality/reports': [
+          go('RMA 한 건을 골라 보고서를 만들고 싶어', '/rmas', OPENED('RMA 조회', '사례를 열고 보고서를 만들 수 있습니다.')),
+          go('패턴 단위 보고서를 보고 싶어', { path: '/quality/reports', query: { mode: 'pattern' } }, OPENED('패턴 보고서', '')),
+          go('보고서에 쓸 근거 사례를 찾고 싶어', '/quality/approvals', OPENED('원인 판정', '확정된 판정 건을 근거로 쓸 수 있습니다.')),
+        ],
+      }
+  return bySet[path] || []
 })
 
 function push(msg) {

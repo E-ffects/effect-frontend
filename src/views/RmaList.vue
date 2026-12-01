@@ -195,6 +195,11 @@ function setSize(s) {
   router.push({ query: q })
 }
 
+const fmtShortDate = (d) => {
+  const s = fmtDate(d)
+  return /^\d{4}-/.test(s) ? s.slice(2) : s
+}
+
 const todayStr = localToday()
 const elapsedDays = (openedAt) => Math.max(0, Math.round((new Date(todayStr) - new Date(String(openedAt).slice(0, 10))) / 86400000))
 
@@ -207,7 +212,7 @@ const ALL_COLUMNS = [
   { key: 'classification_status', label: '분류 상태', w: '8%' }, { key: 'claimed_defect_qty', label: '수량', w: '5%' },
   { key: 'analysis_level', label: '수준', w: '5%' }, { key: 'severity', label: '심각도', w: '6%', quality: true },
   { key: 'cs_status', label: '처리 상태', w: '7%' }, { key: null, label: '경과', w: '6%' },
-  { key: null, label: '재발', w: '7%', quality: true },
+  { key: null, label: '재발', w: '7%', quality: true, center: true },
 ]
 const columns = computed(() => ALL_COLUMNS.filter((c) => !c.quality || quality.value))
 const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
@@ -268,7 +273,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
       <colgroup><col v-for="c in columns" :key="c.label" :style="{ width: c.w }" /></colgroup>
       <thead class="border-b bg-muted/40 text-xs text-muted-foreground">
         <tr>
-          <th v-for="c in columns" :key="c.label" class="px-3 py-2.5 text-left font-medium">
+          <th v-for="c in columns" :key="c.label" :class="c.center ? 'text-center' : 'text-left'" class="px-3 py-2.5 font-medium">
             <button
               v-if="c.key" :class="sortOf(c.key) ? 'text-foreground' : ''" class="inline-flex items-center gap-1 hover:text-foreground"
               title="클릭할 때마다 내림차순 → 오름차순 → 해제, 여러 열을 함께 정렬할 수 있습니다" @click="setSort(c.key)"
@@ -297,7 +302,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
           @click="openCase(r.rma_id)" @keydown.enter="openCase(r.rma_id)"
         >
           <td class="px-3 py-2.5 font-medium">{{ r.rma_id }}</td>
-          <td class="px-3 py-2.5 tabular">{{ fmtDate(r.opened_at) }}</td>
+          <td class="whitespace-nowrap px-3 py-2.5 tabular">{{ fmtShortDate(r.opened_at) }}</td>
           <td class="truncate px-3 py-2.5" :title="r.reported_part_no">{{ r.reported_part_no }}</td>
           <td class="truncate px-3 py-2.5" :title="stageLabel(r.detection_stage)">{{ stageLabel(r.detection_stage) || '—' }}</td>
           <td class="truncate px-3 py-2.5" :title="r.major_name">{{ r.major_name || '—' }}</td>
@@ -311,8 +316,8 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
             <template v-if="r.cs_status !== 'CLOSED'">{{ elapsedDays(r.opened_at) }}일</template>
             <span v-else class="text-muted-foreground">—</span>
           </td>
-          <td v-if="quality" class="px-3 py-2.5">
-            <span v-if="r.recurrence_verdict" class="inline-flex flex-wrap items-center gap-1">
+          <td v-if="quality" class="px-3 py-2.5 text-center">
+            <span v-if="r.recurrence_verdict" class="inline-flex flex-wrap items-center justify-center gap-1">
               <Badge :tone="pick(RECURRENCE, r.recurrence_verdict).tone">{{ pick(RECURRENCE, r.recurrence_verdict).label }}</Badge>
               <Badge v-if="r.same_lot_followup" tone="gray" title="같은 Lot에서 이미 반품이 접수된 동일 재발 사건의 후속 반품">후속 반품</Badge>
             </span>

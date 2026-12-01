@@ -198,6 +198,7 @@ const statusBreakdown = computed(() => {
       <template v-if="closureRate && slaRate">
         <KpiCard
           performance
+          span="xl:col-span-2"
           label="CS 처리 완료율"
           :value="closureRate.value"
           unit="%"
@@ -207,6 +208,7 @@ const statusBreakdown = computed(() => {
         />
         <KpiCard
           performance
+          span="xl:col-span-2"
           label="7일 응대 준수율"
           :value="slaRate.value"
           unit="%"
@@ -217,7 +219,7 @@ const statusBreakdown = computed(() => {
           :formula="{ expr: '미회신 중 7일 이내 건수 ÷ 전체 미회신 건수 × 100', calc: slaRate.calc, note: '접수일로부터 7일 이내 1차 회신을 목표로 측정합니다.' }"
         />
       </template>
-      <template v-else><Skeleton v-for="i in 2" :key="i" class="h-[112px] rounded-xl" /></template>
+      <template v-else><Skeleton v-for="i in 2" :key="i" class="h-[112px] rounded-xl xl:col-span-2" /></template>
     </template>
   </KpiSection>
 

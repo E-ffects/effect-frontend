@@ -166,7 +166,7 @@ const csResult = computed(() => analysis.value?.result)
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <Button v-if="quality && rma.approval_status === 'REJECTED'" variant="outline" size="sm" :loading="reanalyzing" @click="reanalyze"><RefreshCw class="size-3.5" />재분석</Button>
+        <Button v-if="quality && (rma.approval_status === 'REJECTED' || analysis?.analysis_state === 'FAILED')" variant="outline" size="sm" :loading="reanalyzing" @click="reanalyze"><RefreshCw class="size-3.5" />재분석</Button>
         <Button variant="ghost" size="sm" @click="refresh"><RefreshCw class="size-3.5" />새로고침</Button>
       </div>
     </div>
@@ -192,7 +192,10 @@ const csResult = computed(() => analysis.value?.result)
         <SubmitButton v-if="quality && rma.triage" size="sm" :action="requestAnalysis" success-label="분석 시작" @done="refresh"><RefreshCw class="size-3.5" />에이전트 분석 실행</SubmitButton>
       </div>
       <p v-if="analysis?.analysis_state === 'PARTIAL'" class="mt-3 flex items-center gap-1.5 text-xs text-[#a8711a]"><AlertTriangle class="size-3.5" />문장 생성이 일부 빠졌습니다. 원인 순위와 근거는 정상입니다.</p>
-      <p v-if="analysis?.analysis_state === 'FAILED'" class="mt-3 text-xs text-destructive">분석에 실패했습니다: {{ analysis.error?.detail || '잠시 후 다시 시도하세요' }}</p>
+      <div v-if="analysis?.analysis_state === 'FAILED'" class="mt-3 flex flex-wrap items-center gap-3 text-xs text-destructive">
+        <span>분석에 실패했습니다: {{ analysis.error?.detail || '잠시 후 다시 시도하세요' }}</span>
+        <Button v-if="quality" size="xs" variant="outline" :loading="reanalyzing" @click="reanalyze"><RefreshCw class="size-3" />다시 분석</Button>
+      </div>
     </section>
 
     <div class="grid grid-cols-12 items-start gap-4">

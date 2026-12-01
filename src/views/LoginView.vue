@@ -34,18 +34,20 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout>
-      <h2 class="mb-10 text-balance text-center font-display text-[40px] font-semibold leading-[1.2] tracking-[-0.02em]">Workspace Login</h2>
+  <AuthLayout robot>
+      <p class="mb-2 text-[12px] font-semibold tracking-[1.2px] text-muted-foreground">WELCOME BACK</p>
+      <h2 class="text-[27px] font-bold tracking-[-1px]">워크스페이스 로그인</h2>
+      <p class="mt-1 mb-7 text-sm text-muted-foreground">RMA와 고객불만 데이터를 한눈에 확인하세요.</p>
       <form class="space-y-5" @submit.prevent="submit">
         <div class="space-y-1.5">
-          <label class="text-[13.5px] font-semibold text-[#2d3440]" for="username">아이디</label>
-          <Input id="username" v-model="username" placeholder="아이디(사번 또는 이메일)" autocomplete="username" class="!h-12 !rounded-xl !border-transparent !bg-[#f3f4f7] !px-4 !shadow-none" />
+          <label class="text-sm font-medium" for="username">아이디</label>
+          <Input id="username" v-model="username" placeholder="아이디(사번 또는 이메일)" autocomplete="username" />
         </div>
         <div class="space-y-1.5">
-          <label class="text-[13.5px] font-semibold text-[#2d3440]" for="password">비밀번호</label>
-          <Input id="password" v-model="password" type="password" placeholder="비밀번호" autocomplete="current-password" class="!h-12 !rounded-xl !border-transparent !bg-[#f3f4f7] !px-4 !shadow-none" />
+          <label class="text-sm font-medium" for="password">비밀번호</label>
+          <Input id="password" v-model="password" type="password" placeholder="비밀번호" autocomplete="current-password" />
         </div>
-        <Button type="submit" class="!h-12 w-full !rounded-xl !bg-[#0a0a0f] text-[16px] hover:!bg-black disabled:!opacity-40" :disabled="!ready" :loading="loading">로그인<ArrowRight class="size-4" /></Button>
+        <Button type="submit" class="h-12 w-full text-[16px]" :disabled="!ready" :loading="loading">로그인<ArrowRight class="size-4" /></Button>
         <p v-if="error" class="text-center text-sm text-destructive">{{ error }}</p>
       </form>
   </AuthLayout>

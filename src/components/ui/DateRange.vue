@@ -32,9 +32,16 @@ function quick(n) {
   draftFrom.value = daysAgo(n - 1, base)
 }
 
+// 오늘 이후 날짜는 고를 수 없다
+const todayStr = () => props.baseDate || localToday()
+
 function apply() {
   const a = new Date(draftFrom.value)
   const b = new Date(draftTo.value)
+  if (draftFrom.value > todayStr() || draftTo.value > todayStr()) {
+    error.value = '오늘 이후 날짜는 선택할 수 없습니다'
+    return
+  }
   if (!draftFrom.value || !draftTo.value || a > b || (b - a) / 86400000 > props.maxDays) {
     error.value = '기간을 확인하세요'
     return
@@ -72,10 +79,10 @@ onBeforeUnmount(() => removeEventListener('mousedown', outside))
       </div>
       <div class="grid grid-cols-2 gap-2">
         <label class="text-xs text-muted-foreground">시작일
-          <input v-model="draftFrom" type="date" class="mt-1 h-8 w-full rounded-md border px-2 text-xs text-foreground" />
+          <input v-model="draftFrom" type="date" :max="todayStr()" class="mt-1 h-8 w-full rounded-md border px-2 text-xs text-foreground" />
         </label>
         <label class="text-xs text-muted-foreground">종료일
-          <input v-model="draftTo" type="date" class="mt-1 h-8 w-full rounded-md border px-2 text-xs text-foreground" />
+          <input v-model="draftTo" type="date" :max="todayStr()" class="mt-1 h-8 w-full rounded-md border px-2 text-xs text-foreground" />
         </label>
       </div>
       <p v-if="error" class="mt-2 text-xs text-destructive">{{ error }}</p>

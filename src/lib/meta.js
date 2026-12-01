@@ -26,11 +26,19 @@ export function localToday() {
 }
 
 // 대시보드 기간: URL from/to 유지, 기본 오늘 날짜 기준 최근 N일
+// 조회 기간의 끝은 오늘까지다 (오늘 이후 데이터는 보지 않는다). URL에 미래 날짜가 와도 오늘로 맞춘다
 export function usePeriod(defaultDays = 30, baseDate = null) {
   const route = useRoute()
   const router = useRouter()
-  const from = computed(() => route.query.from || daysAgo(defaultDays - 1, baseDate || localToday()))
-  const to = computed(() => route.query.to || daysAgo(0, baseDate || localToday()))
+  const today = () => baseDate || localToday()
+  const to = computed(() => {
+    const q = route.query.to
+    return q && q <= today() ? q : daysAgo(0, today())
+  })
+  const from = computed(() => {
+    const f = route.query.from || daysAgo(defaultDays - 1, today())
+    return f > to.value ? to.value : f
+  })
   function apply(p) {
     router.replace({ query: { ...route.query, from: p.from, to: p.to } })
   }

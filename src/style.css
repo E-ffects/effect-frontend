@@ -13,6 +13,8 @@ body {
 /* E!ffect 브랜드 톤 (RMA_SK_Interactive_v4 기준) */
 @theme {
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  /* 로그인 화면의 큰 제목: 알파벳은 대비가 큰 Playfair Display, 한글은 Noto Serif KR (글자마다 앞 글꼴에 없으면 다음 글꼴로 넘어간다) */
+  --font-display: 'Playfair Display', 'Noto Serif KR', 'Nanum Myeongjo', 'Batang', serif;
   --color-background: #fafafa;
   --color-card: #ffffff;
   --color-border: #eaecf0;

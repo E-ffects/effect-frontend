@@ -65,7 +65,7 @@ async function logout() {
 
 <template>
   <!-- 사이드바와 같은 회색이 화면 바탕이고, 본문은 그 위에 둥근 판으로 얹힌다(데스크톱): 사이드바와 본문이 하나의 틀로 이어진다 -->
-  <div class="flex min-h-screen overflow-x-clip bg-[#dee2e6]">
+  <div class="flex min-h-screen overflow-x-clip bg-[#0f172a]">
     <!-- 좁은 화면: 서랍이 열렸을 때 뒤를 어둡게 -->
     <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity duration-200" leave-active-class="transition-opacity duration-200">
       <div v-if="navOpen" class="fixed inset-0 z-40 bg-black/40 lg:hidden" aria-hidden="true" @click="navOpen = false" />
@@ -74,12 +74,12 @@ async function logout() {
     <!-- 왼쪽 사이드바: 데스크톱에서는 화면 높이에 붙어 있고, 좁은 화면에서는 서랍 -->
     <aside
       :class="navOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-      class="fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-[#dee2e6] px-3 py-4 transition-transform duration-200 ease-[var(--ease-out)] lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:transition-none"
+      class="fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-[#0f172a] px-3 py-4 transition-transform duration-200 ease-[var(--ease-out)] lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:transition-none"
       aria-label="사이드바"
     >
       <div class="flex items-center justify-between px-2 pb-5 pt-1">
-        <RouterLink to="/" class="flex items-center"><BrandMark /></RouterLink>
-        <button class="grid size-8 place-items-center rounded-lg text-[#5f6673] hover:bg-white/70 lg:hidden" aria-label="메뉴 닫기" @click="navOpen = false"><X class="size-4" /></button>
+        <RouterLink to="/" class="flex items-center"><BrandMark dark /></RouterLink>
+        <button class="grid size-8 place-items-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white lg:hidden" aria-label="메뉴 닫기" @click="navOpen = false"><X class="size-4" /></button>
       </div>
 
       <nav class="grid gap-1" aria-label="주 메뉴">
@@ -87,8 +87,8 @@ async function logout() {
           v-for="m in menus"
           :key="m.to"
           :to="m.to"
-          class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium text-[#3d4450] transition-colors hover:bg-white/60 hover:text-[#111]"
-          active-class="!bg-white !font-semibold !text-[#111] shadow-[0_1px_3px_rgb(16_24_40/0.08)]"
+          class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+          active-class="!bg-white !font-semibold !text-[#0f172a] shadow-[0_1px_3px_rgb(15_23_42/0.25)]"
         >
           <component :is="m.icon" class="size-[18px] shrink-0" aria-hidden="true" />
           <span class="truncate">{{ m.label }}</span>
@@ -96,13 +96,13 @@ async function logout() {
       </nav>
 
       <!-- 아래: 로그인한 사람 -->
-      <div class="mt-auto flex items-center gap-2.5 rounded-2xl bg-white p-3 shadow-[0_1px_3px_rgb(16_24_40/0.06)]">
-        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-[12px] font-bold">{{ initials }}</span>
+      <div class="mt-auto flex items-center gap-2.5 rounded-2xl bg-white/10 p-3 text-white ring-1 ring-white/10">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-[12px] font-bold text-white">{{ initials }}</span>
         <span class="min-w-0 flex-1 leading-tight">
-          <b class="block truncate text-[14px] font-semibold">{{ auth.user?.name }}</b>
-          <span class="block truncate text-[12px] text-muted-foreground">{{ auth.user?.role_label }}</span>
+          <b class="block truncate text-[14px] font-semibold text-white">{{ auth.user?.name }}</b>
+          <span class="block truncate text-[12px] text-slate-300">{{ auth.user?.role_label }}</span>
         </span>
-        <button class="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="로그아웃" title="로그아웃" @click="logout"><LogOut class="size-4" /></button>
+        <button class="grid size-8 shrink-0 place-items-center rounded-lg text-slate-300 hover:bg-white/15 hover:text-white" aria-label="로그아웃" title="로그아웃" @click="logout"><LogOut class="size-4" /></button>
       </div>
     </aside>
 

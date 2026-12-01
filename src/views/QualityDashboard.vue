@@ -62,23 +62,23 @@ function scrollToRepeat() {
   />
 
   <!-- ⑤ KPI: 주요 현황 3 | 품질 성과 KPI 2 -->
-  <KpiSection performance-label="품질 성과" :overview="3" :performance="2">
+  <KpiSection performance-label="품질 성과">
     <template #overview>
       <template v-if="data">
         <KpiCard label="총 RMA" :icon="Package" :value="data.kpis.total_rma.value" unit="건" :delta="deltaShort(data.kpis.total_rma.change_pct)" :delta-tone="tone(data.kpis.total_rma.change_pct)" note="직전 동기간 대비" @click="toList()" />
         <KpiCard label="반복 불량 패턴" :icon="Repeat" :value="data.kpis.repeat_patterns.value" unit="개" :delta="data.kpis.repeat_patterns.new ? `신규 ${data.kpis.repeat_patterns.new}` : ''" delta-tone="warn" note="같은 패턴 2건 이상 기준" @click="scrollToRepeat" />
-        <KpiCard label="가정 단가 기반 추정 손실" :icon="Banknote" :value="fmtWon(data.kpis.loss.value)" :delta="deltaShort(data.kpis.loss.change_pct)" :delta-tone="tone(data.kpis.loss.change_pct)" note="선택 기간 발생분" @click="toList()" />
+        <KpiCard label="가정 단가 기반 추정 손실" span="xl:col-span-2" :icon="Banknote" :value="fmtWon(data.kpis.loss.value)" :delta="deltaShort(data.kpis.loss.change_pct)" :delta-tone="tone(data.kpis.loss.change_pct)" note="선택 기간 발생분" @click="toList()" />
       </template>
-      <template v-else><Skeleton v-for="i in 3" :key="i" class="h-[112px] rounded-xl" /></template>
+      <template v-else><Skeleton v-for="i in 3" :key="i" :class="i === 3 ? 'xl:col-span-2' : ''" class="h-[112px] rounded-xl" /></template>
     </template>
     <template #performance>
       <template v-if="data">
-        <KpiCard performance label="원인 확정률" :value="data.kpis.cause_confirm_rate.value" unit="%" note="원인이 기록된 사례 비율" :clickable="false"
+        <KpiCard performance span="xl:col-span-2" label="원인 확정률" :value="data.kpis.cause_confirm_rate.value" unit="%" note="원인이 기록된 사례 비율" :clickable="false"
           :formula="{ expr: '원인이 기록된 RMA ÷ 기간 내 접수 RMA × 100', calc: rateCalc(data.kpis.cause_confirm_rate) }" />
-        <KpiCard performance label="대책 효과율" :value="data.kpis.countermeasure_effect_rate.value" unit="%" note="완료 대책 중 효과 확인 비율" :clickable="false"
+        <KpiCard performance span="xl:col-span-2" label="대책 효과율" :value="data.kpis.countermeasure_effect_rate.value" unit="%" note="완료 대책 중 효과 확인 비율" :clickable="false"
           :formula="{ expr: '효과있고 재발 없는 대책 ÷ 기간 내 완료 대책 × 100', calc: rateCalc(data.kpis.countermeasure_effect_rate) }" />
       </template>
-      <template v-else><Skeleton v-for="i in 2" :key="i" class="h-[112px] rounded-xl" /></template>
+      <template v-else><Skeleton v-for="i in 2" :key="i" class="h-[112px] rounded-xl xl:col-span-2" /></template>
     </template>
   </KpiSection>
 
@@ -119,15 +119,19 @@ function scrollToRepeat() {
           <table v-else class="w-full min-w-[680px] text-left text-sm [&_td]:pr-4 [&_th]:pr-4">
             <thead class="text-xs text-muted-foreground">
               <tr>
-                <th class="py-2 text-left font-medium">순위</th><th class="text-left font-medium">조사 / 제품</th><th class="text-left font-medium">불량 유형</th>
+                <th class="py-2 text-left font-medium">순위</th><th class="text-left font-medium">반복 불량 조사</th><th class="text-left font-medium">불량 유형</th>
                 <th class="text-left font-medium">발생</th><th class="text-left font-medium">가정 단가 기반 추정 손실</th><th class="text-left font-medium"><RiskTip /></th>
                 <th class="text-left font-medium">점수</th><th class="text-left font-medium"><UrgencyTip /></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(r, i) in data.priority" :key="r.investigation_id" class="cursor-pointer border-t hover:bg-muted/50" :title="r.title" @click="toCase(r.rma_id)">
+              <tr v-for="(r, i) in data.priority" :key="r.investigation_id" class="cursor-pointer border-t hover:bg-muted/50" title="누르면 이 조사의 제품·불량 유형으로 RMA 조회를 엽니다" @click="toList({ product: r.product, defectType: r.defect_type })">
                 <td class="py-2.5 font-semibold tabular">{{ i + 1 }}</td>
-                <td class="py-2.5"><span class="font-medium">{{ r.investigation_id }}</span> <span class="text-muted-foreground">{{ r.product }}</span></td>
+                <td class="py-2.5">
+                  <span class="block font-medium">{{ r.title || `${r.defect_type} 반복` }}</span>
+                  <span class="text-xs text-muted-foreground">{{ r.investigation_id }}</span>
+                  <button type="button" class="ml-2 text-xs font-semibold text-[#4269af] underline-offset-4 hover:underline" @click.stop="toCase(r.rma_id)">대표 사례 보기</button>
+                </td>
                 <td class="py-2.5">{{ r.defect_type }}</td>
                 <td class="py-2.5 text-left tabular">{{ r.count }}건 <span class="text-xs text-muted-foreground">/ {{ r.defect_qty }}개</span></td>
                 <td class="py-2.5 text-left tabular">{{ fmtWon(r.loss) }}</td>

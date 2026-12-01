@@ -16,6 +16,7 @@ defineProps({
   formula: Object, // { expr: '분자 ÷ 분모 × 100', calc: '88 ÷ 128 × 100 = 68.8%', note }
   clickable: { type: Boolean, default: true },
   performance: Boolean,
+  span: { type: String, default: '' }, // 격자에서 차지할 칸 (예: 'xl:col-span-2'). 위젯 격자와 선을 맞추는 데 쓴다
 })
 defineEmits(['click'])
 
@@ -30,6 +31,8 @@ const toneCls = {
 </script>
 
 <template>
+  <!-- 바깥 상자가 격자의 한 칸(또는 span 칸)이다. HoverTip은 뿌리가 둘이라 class가 안 붙으므로 여기서 칸을 잡고, 안쪽 카드는 칸을 가득 채운다 -->
+  <div :class="span" class="grid min-w-0">
   <component
     :is="formula ? HoverTip : 'div'"
     v-bind="formula ? { block: true, dark: true, placement: 'top', align: 'end', width: 300, delay: 150 } : { class: 'contents' }"
@@ -68,4 +71,5 @@ const toneCls = {
       </p>
     </template>
   </component>
+  </div>
 </template>

@@ -268,10 +268,10 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
     <span class="ml-auto text-xs text-muted-foreground">총 <b class="text-foreground tabular">{{ data?.total ?? '—' }}</b>건</span>
   </div>
 
-  <div class="overflow-hidden rounded-[14px] border border-[#dee2e6] bg-card">
+  <div class="overflow-hidden rounded-[14px] border border-[#ced4da] bg-card">
     <table class="w-full table-fixed text-sm">
       <colgroup><col v-for="c in columns" :key="c.label" :style="{ width: c.w }" /></colgroup>
-      <thead class="border-b border-[#dee2e6] bg-[#f1f3f5] text-xs font-semibold text-[#495057]">
+      <thead class="border-b border-[#ced4da] bg-[#e9ecef] text-xs font-semibold text-[#212529]">
         <tr>
           <th v-for="c in columns" :key="c.label" :class="c.center ? 'text-center' : 'text-left'" class="px-3 py-3 font-semibold">
             <button

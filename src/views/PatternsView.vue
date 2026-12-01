@@ -40,7 +40,8 @@ const resolvedCauses = computed(() => (list.value?.causes || []).filter((c) => c
 const causeTiles = computed(() => resolvedCauses.value.slice(0, 12))
 const creatingReport = ref(false)
 const patterns = computed(() => (list.value?.patterns || []).filter((p) => p.defect_type !== '미확정'))
-const selectedId = computed(() => route.query.patternId || patterns.value[0]?.pattern_id || null)
+// 들어왔을 때는 아무것도 고르지 않는다. 목록에서 누르거나 URL(patternId)로 열 때만 선택된다
+const selectedId = computed(() => route.query.patternId || null)
 
 async function createPatternReport() {
   if (!selectedId.value || creatingReport.value) return
@@ -162,7 +163,8 @@ function select(id) {
           <Button variant="outline" size="xs" :disabled="!detail" :loading="creatingReport" @click="createPatternReport"><FileText class="size-3" />보고서 생성</Button>
         </template>
         <div class="-mr-3 h-full overflow-y-auto pr-3">
-        <Skeleton v-if="!detail" class="h-48" />
+        <p v-if="!selectedId" class="py-16 text-center text-sm text-muted-foreground">왼쪽 목록에서 불량 패턴을 선택하면 근거 RMA와 원인을 보여 드립니다</p>
+        <Skeleton v-else-if="!detail" class="h-48" />
         <div v-else :class="detailLoading ? 'opacity-60' : ''" class="space-y-6 transition-opacity">
           <div>
             <p class="text-xs font-semibold text-muted-foreground">{{ detail.pattern_id }}</p>

@@ -2,11 +2,13 @@
 import { computed, ref, useId } from 'vue'
 import { useWidth } from './useWidth'
 import { CHART } from '@/lib/chart'
+import { ACTION_CATEGORY } from '@/lib/actionLabels'
 
-// 주차별 추이 (v4): SK Red 선 + 아래로 옅어지는 면, 흰 점, 점선 격자. 대책 완료일은 SK Orange 점선. 지점 클릭.
+// 주차별 추이 (v4): SK Red 선 + 아래로 옅어지는 면, 흰 점, 점선 격자. 대책 시행일은 SK Orange 점선. 지점 클릭.
 const props = defineProps({
   points: { type: Array, default: () => [] }, // [{ from, to, label, count }]
-  markers: { type: Array, default: () => [] }, // [{ date, label }]
+  markers: { type: Array, default: () => [] }, // [{ date, label, category, description }]
+  hint: String, // 점선 읽는 법 한 줄 (대책 표시가 있을 때만 보인다)
   yLabel: { type: String, default: '발생 건수(건)' },
   height: { type: Number, default: 220 },
 })
@@ -38,7 +40,7 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(n.value / Math.max(1, Ma
 const empty = computed(() => n.value > 0 && props.points.every((p) => !p.count))
 const dateLabel = (p) => p.from.slice(5).replace('-', '.') // 10-05 → 10.05
 
-// 대책 완료 표시: 위치를 계산하고, 글자끼리 겹치면 앞의 것만 글자를 남긴다 (점선은 모두 그림)
+// 대책 시행 표시: 위치를 계산하고, 글자끼리 겹치면 앞의 것만 글자를 남긴다 (점선은 모두 그림)
 const markerItems = computed(() => {
   const items = props.markers
     .map((m) => ({ ...m, x: markerX(m) }))
@@ -55,16 +57,23 @@ const markerItems = computed(() => {
   return items
 })
 
-// 그래프 아래 안내: 대책 완료일 한 줄 (첫 사례 + 외 N건, 전체 목록은 마우스를 올리면)
+// 그래프 아래 안내: 대책 시행 한 줄 (첫 사례 + 외 N건, 전체 목록은 마우스를 올리면)
 const markerSummary = computed(() => {
   const list = [...props.markers].sort((a, b) => a.date.localeCompare(b.date))
   if (!list.length) return null
   const first = list[0]
   return {
-    text: `${first.label} (${first.date})` + (list.length > 1 ? ` 외 ${list.length - 1}건` : ''),
-    full: list.map((m) => `${m.date}  ${m.label}`).join('\n'),
+    text: `${markerText(first)}` + (list.length > 1 ? ` 외 ${list.length - 1}건` : ''),
+    full: list.map(markerText).join('\n'),
   }
 })
+
+// 대책 한 줄: "11-03 · 검사 강화 · Lot별 IST 시험 추가". 내용이 없는 예전 응답은 "ID 코드"를 그대로 쓴다
+function markerText(m) {
+  const md = String(m.date).slice(5)
+  const parts = m.description || m.category ? [md, ACTION_CATEGORY[m.category] || m.category, m.description] : [md, m.label]
+  return parts.filter(Boolean).join(' · ')
+}
 
 function markerX(m) {
   const t = new Date(m.date).getTime()
@@ -97,7 +106,7 @@ function markerX(m) {
         <text
           v-if="m.showLabel" :x="m.anchorEnd ? m.x - 4 : m.x + 4" :y="pad.t - 10"
           :text-anchor="m.anchorEnd ? 'end' : 'start'" font-size="12" font-weight="600" :fill="CHART.orangeText"
-        >대책 완료</text>
+        >대책 시행</text>
       </g>
       <g v-for="(p, i) in points" :key="p.from">
         <text v-if="i % labelEvery === 0" :x="x(i)" :y="height - 9" text-anchor="middle" font-size="12" :fill="CHART.label">{{ dateLabel(p) }}</text>
@@ -124,8 +133,9 @@ function markerX(m) {
     </div>
     <p v-if="markerSummary" class="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-chart-label" :title="markerSummary.full">
       <span class="inline-block h-3 shrink-0 border-l-[1.5px] border-dashed border-sk-orange" />
-      <span class="shrink-0">대책 완료일:</span>
+      <span class="shrink-0">대책 시행:</span>
       <span class="truncate">{{ markerSummary.text }}</span>
     </p>
+    <p v-if="markerSummary && hint" class="mt-0.5 text-[12px] text-chart-label">{{ hint }}</p>
   </div>
 </template>

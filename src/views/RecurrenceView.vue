@@ -1,4 +1,5 @@
 <script setup>
+import { ACTION_CATEGORY, ACTION_ROLE, ACTION_ROLE_HELP, ACTION_STATUS, ACTION_STATUS_HELP, ACTION_STATUS_TONE } from '@/lib/actionLabels'
 import PageHead from '@/components/PageHead.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -34,10 +35,10 @@ const selected = computed(
 const selectedAction = computed(() => actions.value?.find((a) => a.corrective_action_id === selected.value))
 
 // Spring 코드값 → 화면 문구
-const ROLE = { OCCURRENCE: '발생 대책', ESCAPE: '유출 대책', PREVENTION: '예방 대책', HORIZONTAL: '수평 전개' }
-const CATEGORY = { INSPECTION: '검사 강화', PROCESS_EQUIPMENT: '설비 개선', PROCESS_LOCAL: '공정 조건', SYSTEM: '시스템·기준', SUPPLIER_SCAR: '공급사 시정' }
-const STATUS = { IMPLEMENTING: '시행 중', MONITORING: '효과 확인 중', EFFECTIVE: '효과있음', NOT_EFFECTIVE: '효과없음' }
-const STATUS_TONE = { IMPLEMENTING: 'gray', MONITORING: 'blue', EFFECTIVE: 'green', NOT_EFFECTIVE: 'red' }
+const ROLE = ACTION_ROLE
+const CATEGORY = ACTION_CATEGORY
+const STATUS = ACTION_STATUS
+const STATUS_TONE = ACTION_STATUS_TONE
 const label = (map, v) => map[v] || v || '—'
 
 async function loadAlerts() {
@@ -234,7 +235,7 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
       </template>
     </Card>
 
-    <Card title="대책 이력" :description="actions ? `행을 누르면 위 추이가 갱신됩니다 (${filtered.length} / ${actions.length}건)` : ''" :padded="false">
+    <Card title="대책 이력" :description="actions ? `대책은 원인이 확정된 뒤 같은 불량이 다시 나오지 않도록 현장에서 고친 일입니다. 행을 누르면 위 추이가 갱신됩니다 (${filtered.length} / ${actions.length}건)` : ''" :padded="false">
       <div class="flex flex-wrap items-center gap-2 px-5 pt-3">
         <Select v-model="f.role" size="sm" placeholder="전체 구분" :options="opts('action_role', ROLE)" />
         <Select v-model="f.category" size="sm" placeholder="전체 조치 유형" :options="opts('action_category', CATEGORY)" />
@@ -249,16 +250,17 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
         <!-- 짧은 칸은 한 줄로 두고, 조사명만 말줄임 -->
         <table v-else class="w-full text-sm [&_td]:whitespace-nowrap [&_td]:pr-3 [&_th]:whitespace-nowrap [&_th]:pr-3">
           <thead class="text-xs text-muted-foreground">
-            <tr><th class="py-2 text-left font-medium">ID</th><th class="text-left font-medium">조사</th><th class="text-left font-medium">구분</th><th class="text-left font-medium">조치 유형</th><th class="text-left font-medium">담당</th><th class="text-left font-medium">상태</th><th class="text-left font-medium">시행일</th><th class="text-right font-medium">재발</th></tr>
+            <tr><th class="py-2 text-left font-medium">ID</th><th class="text-left font-medium">조사</th><th class="text-left font-medium">구분</th><th class="text-left font-medium">조치 유형</th><th class="text-left font-medium">고친 내용</th><th class="text-left font-medium">담당</th><th class="text-left font-medium">상태</th><th class="text-left font-medium">시행일</th><th class="text-right font-medium">재발</th></tr>
           </thead>
           <tbody>
             <tr v-for="c in filtered" :key="c.corrective_action_id" :class="selected === c.corrective_action_id ? 'bg-muted' : 'hover:bg-muted/50'" class="cursor-pointer border-t" @click="router.replace({ query: { ...route.query, recurId: c.corrective_action_id } })">
               <td class="py-2.5 font-medium">{{ c.corrective_action_id }}</td>
               <td class="max-w-[220px] py-2.5"><span class="block truncate" :title="c.investigation_title">{{ c.investigation_title }}</span><span class="text-[11px] text-muted-foreground">{{ c.investigation_id }}</span></td>
-              <td class="py-2.5">{{ label(ROLE, c.action_role) }}</td>
-              <td class="py-2.5" :title="c.description">{{ label(CATEGORY, c.action_category) }}</td>
+              <td class="py-2.5" :title="ACTION_ROLE_HELP[c.action_role]">{{ label(ROLE, c.action_role) }}</td>
+              <td class="py-2.5">{{ label(CATEGORY, c.action_category) }}</td>
+              <td class="max-w-[260px] py-2.5"><span class="block truncate" :title="c.description">{{ c.description || '—' }}</span></td>
               <td class="py-2.5 text-muted-foreground">{{ c.owner_dept }}</td>
-              <td class="py-2.5"><Badge :tone="STATUS_TONE[c.verification_status]">{{ label(STATUS, c.verification_status) }}</Badge></td>
+              <td class="py-2.5" :title="ACTION_STATUS_HELP[c.verification_status]"><Badge :tone="STATUS_TONE[c.verification_status]">{{ label(STATUS, c.verification_status) }}</Badge></td>
               <td class="py-2.5 tabular">{{ fmtDate(c.implemented_at) }}</td>
               <td class="py-2.5 text-right"><Badge v-if="c.recurrence_count" tone="purple">재발 {{ c.recurrence_count }}건</Badge><span v-else class="text-muted-foreground">없음</span></td>
             </tr>

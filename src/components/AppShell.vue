@@ -65,7 +65,7 @@ async function logout() {
 
 <template>
   <!-- 사이드바와 같은 회색이 화면 바탕이고, 본문은 그 위에 둥근 판으로 얹힌다(데스크톱): 사이드바와 본문이 하나의 틀로 이어진다 -->
-  <div class="flex min-h-screen overflow-x-clip bg-[#ced4da]">
+  <div class="flex min-h-screen overflow-x-clip bg-[#dee2e6]">
     <!-- 좁은 화면: 서랍이 열렸을 때 뒤를 어둡게 -->
     <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition-opacity duration-200" leave-active-class="transition-opacity duration-200">
       <div v-if="navOpen" class="fixed inset-0 z-40 bg-black/40 lg:hidden" aria-hidden="true" @click="navOpen = false" />
@@ -74,7 +74,7 @@ async function logout() {
     <!-- 왼쪽 사이드바: 데스크톱에서는 화면 높이에 붙어 있고, 좁은 화면에서는 서랍 -->
     <aside
       :class="navOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-      class="fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-[#ced4da] px-3 py-4 transition-transform duration-200 ease-[var(--ease-out)] lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:transition-none"
+      class="fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-[#dee2e6] px-3 py-4 transition-transform duration-200 ease-[var(--ease-out)] lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:transition-none"
       aria-label="사이드바"
     >
       <div class="flex items-center justify-between px-2 pb-5 pt-1">

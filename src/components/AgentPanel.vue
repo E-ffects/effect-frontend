@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bot, CheckCircle2, ClipboardCheck, FilePlus2, Lock, MessageCircle, PauseCircle, RefreshCw, Search, Send, Sparkles, SquarePen, X } from 'lucide-vue-next'
+import { Bot, CheckCircle2, Lock, MessageCircle, PauseCircle, RefreshCw, Send, Sparkles, SquarePen, X } from 'lucide-vue-next'
 import Button from './ui/Button.vue'
 import StreamBubble from './StreamBubble.vue'
 import RmaSphere from './RmaSphere.vue'
@@ -44,34 +44,47 @@ const thread = computed(() => agentPanel.thread)
 const scroller = ref(null)
 const busy = ref(false)
 
-const tasks = computed(() => {
-  // 1) 불량 패턴 분석 화면: 선택된 개별 패턴에 대한 상세 분석 버튼
+// 제안 문구: 지금 보는 화면에 맞춰 3개 안팎. 누르면 그 문장을 질문으로 보낸 것처럼 실행한다.
+// - key가 있는 것은 run()이 처리 (RMA·패턴 범위: 챗봇 답변, 유사 사례·분석 요약 카드)
+// - to가 있는 것은 그 화면으로 이동하고 reply를 답한다 (범위가 없는 화면은 챗봇이 답할 수 없다: 범위 = RMA·패턴)
+const suggestions = computed(() => {
+  // 1) 불량 패턴 분석 화면에서 패턴을 고른 상태
   if (activeScope.value?.type === 'PATTERN') {
     return [
-      { key: 'pattern_detail', icon: Sparkles, title: '선택 패턴 상세 분석', desc: `${activeScope.value.id}의 원인·유출·추이 종합 설명`, needsTarget: false },
-      { key: 'pattern_actions', icon: ClipboardCheck, title: '영향 설비·Lot · 대책 요약', desc: '연결 설비·Lot 현황 및 시정 조치 정리', needsTarget: false },
+      { key: 'pattern_detail', label: '이 패턴의 원인, 유출 요인, 추이를 설명해줘' },
+      { key: 'pattern_actions', label: '영향 설비·Lot과 시정 조치를 정리해줘' },
     ]
   }
-  // 2) 개별 RMA 화면: 해당 RMA 상세 설명·유사 사례·분석 요약 버튼
+  // 2) 개별 RMA 화면
   if (activeScope.value?.type === 'RMA') {
     return [
-      {
-        key: 'rma_explain', icon: Sparkles, title: '이 RMA 상세 설명', needsTarget: true,
-        desc: isCs.value ? `${target.value}의 증상·진행·고객 안내 요약` : `${target.value}의 원인 후보·핵심 근거·승인 상세`,
-      },
-      { key: 'similar', icon: Search, title: '유사 사례 찾기', desc: `${target.value} 기준 과거 유사 사례 조회`, needsTarget: true },
-      {
-        key: 'analysis', icon: ClipboardCheck, title: '분석 결과 요약', needsTarget: true,
-        desc: isCs.value ? '고객 응대·처리방안 요약 보기' : '원인·공정·설비·승인 상태 요약 보기',
-      },
+      { key: 'rma_explain', needsTarget: true, label: isCs.value ? '이 RMA의 증상과 진행 상태를 알려줘' : '이 RMA의 원인 후보와 근거를 설명해줘' },
+      { key: 'similar', needsTarget: true, label: '비슷한 과거 사례를 찾아줘' },
+      { key: 'analysis', needsTarget: true, label: isCs.value ? '고객 응대 방안을 요약해줘' : '분석 결과와 승인 상태를 요약해줘' },
     ]
   }
-  // 3) 그 외 범용 화면 (대시보드·목록 등)
-  return [
-    isCs.value && { key: 'intake', icon: FilePlus2, title: '새 반품 접수', desc: '왼쪽에 접수 폼을 엽니다', needsTarget: false },
-    { key: 'go_rmas', icon: Search, title: 'RMA 조회로 이동', desc: '개별 RMA를 열면 상세 분석을 바로 실행합니다', needsTarget: false },
-    !isCs.value && { key: 'go_patterns', icon: ClipboardCheck, title: '불량 패턴 분석으로 이동', desc: '패턴을 클릭하면 해당 건을 상세 분석합니다', needsTarget: false },
-  ].filter(Boolean)
+  // 3) 그 외 화면: 화면별 제안 → 관련 화면으로 안내
+  const path = route.path
+  const go = (label, to, reply) => ({ label, to, reply })
+  if (isCs.value) {
+    const intake = go('새 반품을 접수하고 싶어', { path: '/cs/intake', query: { from: 'agent' } }, '접수 화면을 열었습니다. 저장하면 새 RMA 상세로 이동하고, 여기에 분석 진행 상태를 보여 드립니다.')
+    const find = go('접수된 RMA를 찾아보고 싶어', '/rmas', 'RMA 조회를 열었습니다. 사례를 열면 상세 설명과 유사 사례를 바로 물어볼 수 있습니다.')
+    if (path === '/cs/dashboard') return [intake, find, go('처리 상태별 건수를 보고 싶어', '/rmas', 'RMA 조회에서 상태별로 확인할 수 있습니다. 사례를 열면 고객 응대 요약도 볼 수 있습니다.')]
+    if (path === '/cs/intake') return [find, go('대시보드로 돌아가고 싶어', '/cs/dashboard', '대시보드를 열었습니다.')]
+    return [intake, go('대시보드를 보고 싶어', '/cs/dashboard', '대시보드를 열었습니다.')]
+  }
+  const approvals = go('승인 대기 중인 건을 보여줘', '/quality/approvals', '원인 판정을 열었습니다. 사례를 열면 원인 후보와 근거를 물어볼 수 있습니다.')
+  const recurrence = go('재발이 의심되는 건을 확인해줘', '/quality/recurrence', '재발 관리를 열었습니다.')
+  const patterns = go('불량 패턴 추이를 보고 싶어', '/quality/patterns', '불량 패턴 분석을 열었습니다. 패턴을 선택하면 원인·유출·추이를 설명해 드립니다.')
+  const rmas = go('RMA를 찾아서 원인을 보고 싶어', '/rmas', 'RMA 조회를 열었습니다. 사례를 열면 원인 후보와 유사 사례를 바로 물어볼 수 있습니다.')
+  const reports = go('AI 보고서를 만들고 싶어', '/quality/reports', 'AI 보고서를 열었습니다.')
+  if (path === '/quality/dashboard') return [approvals, recurrence, patterns]
+  if (path === '/rmas') return [approvals, recurrence, patterns]
+  if (path === '/quality/approvals') return [rmas, recurrence, patterns]
+  if (path === '/quality/patterns') return [rmas, recurrence, reports]
+  if (path === '/quality/recurrence') return [approvals, patterns, rmas]
+  if (path === '/quality/reports') return [patterns, approvals, rmas]
+  return [approvals, patterns, rmas]
 })
 
 function push(msg) {
@@ -92,39 +105,32 @@ const openRma = (id) => router.push(`/rmas/${id}/case`)
 
 async function run(t) {
   if (busy.value || (t.needsTarget && !target.value)) return
-  if (t.key === 'go_rmas') {
-    router.push('/rmas')
-    return
-  }
-  if (t.key === 'go_patterns') {
-    router.push('/quality/patterns')
+  if (t.to) {
+    push({ role: 'user', text: t.label })
+    router.push(t.to)
+    push({ role: 'bot', kind: 'text', text: t.reply })
     return
   }
   if (t.key === 'rma_explain') {
     const prompt = isCs.value
       ? `${target.value}의 접수 증상, 현재 진행 상태, 고객 처리방안 제안 및 회신 안내 사항을 알기 쉽게 정리해 줘.`
       : `${target.value}의 증상, 1·2순위 원인 후보와 공정·설비·Lot 핵심 근거, 재발 여부 및 QA 승인 상태를 상세히 설명해 줘.`
-    return sendText(prompt, t.title)
+    return sendText(prompt, t.label)
   }
   if (t.key === 'pattern_detail') {
     return sendText(
       `불량 패턴 ${activeScope.value.id}의 핵심 발생 원인, 검출 유출 요인, 발생 추이와 주요 근거 사례를 상세히 분석해 줘.`,
-      t.title,
+      t.label,
     )
   }
   if (t.key === 'pattern_actions') {
     return sendText(
       `불량 패턴 ${activeScope.value.id}에 연결된 주요 영향 설비와 생산 Lot, 현재 진행 중인 시정 조치 및 검증 현황을 정리해 줘.`,
-      t.title,
+      t.label,
     )
   }
 
-  push({ role: 'user', text: t.title })
-  if (t.key === 'intake') {
-    router.push({ path: '/cs/intake', query: { from: 'agent' } })
-    push({ role: 'bot', kind: 'text', text: '왼쪽에 접수 폼을 열었습니다. 저장하면 새 RMA 상세로 이동하고, 여기에 분석 진행 상태를 보여 드립니다.' })
-    return
-  }
+  push({ role: 'user', text: t.label })
   const rmaId = target.value
   const msg = push({ role: 'bot', kind: t.key, rmaId, loading: true })
   busy.value = true
@@ -365,35 +371,30 @@ onBeforeUnmount(() => stop(popupMotion))
       <span class="ml-auto rounded-[5px] bg-brand-soft px-1.5 py-0.5 font-semibold text-primary">{{ isCs ? 'CS 권한' : 'QA 권한' }}</span>
     </div>
 
-    <!-- 작업 버튼 -->
-    <div class="grid gap-1.5 border-b px-4 py-3">
-      <button
-        v-for="(t, i) in tasks"
-        :key="t.key"
-        :disabled="busy || (t.needsTarget && !target)"
-        class="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-left transition-colors hover:border-brand-line hover:bg-brand-soft disabled:pointer-events-none disabled:opacity-45"
-        @click="run(t)"
-      >
-        <component :is="t.icon" class="size-4 shrink-0 text-primary" />
-        <span class="min-w-0">
-          <b class="block text-[13px] font-semibold leading-tight">{{ t.title }}</b>
-          <span class="text-[12px] text-muted-foreground">{{ t.desc }}</span>
-        </span>
-      </button>
-    </div>
-
     <!-- 결과 -->
     <div ref="scroller" class="flex-1 space-y-3 overflow-y-auto p-4">
       <!-- 빈 대화: 숨 쉬는 RMA 구체. 누르면 글자로 모인 뒤 대화가 열린다 -->
       <div v-if="!thread.length" class="flex min-h-full flex-col items-center justify-center pb-6">
-        <div class="h-[170px] w-full">
+        <div class="h-[150px] w-full">
           <RmaSphere word="RMA" @activate="startChat" />
         </div>
         <p class="mt-1 text-[15px] font-bold">안녕하세요, {{ auth.user?.name || '담당자' }}님.</p>
         <p class="mt-1 text-center text-[13px] leading-relaxed text-[#6b717d]">
-          구체를 누르면 RMA 어시스턴트와 대화를 시작합니다.<br />
-          왼쪽에서 RMA를 열면 위 작업도 바로 쓸 수 있습니다.<template v-if="isCs"> 새 반품 접수는 지금 시작할 수 있습니다.</template>
+          구체를 누르면 대화를 시작하고,<br />
+          아래 제안을 누르면 바로 실행합니다.
         </p>
+        <div class="mt-4 grid w-full gap-2">
+          <button
+            v-for="t in suggestions"
+            :key="t.label"
+            type="button"
+            :disabled="busy || (t.needsTarget && !target)"
+            class="rounded-2xl bg-primary/[0.07] px-4 py-2.5 text-left text-[13px] font-medium leading-snug text-foreground transition-colors hover:bg-primary/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45"
+            @click="run(t)"
+          >
+            {{ t.label }}
+          </button>
+        </div>
       </div>
 
       <template v-for="m in thread" :key="m.id">
@@ -518,7 +519,20 @@ onBeforeUnmount(() => stop(popupMotion))
       </template>
     </div>
 
-    <form class="flex gap-2 border-t p-3" @submit.prevent="send">
+    <!-- 대화가 시작된 뒤에는 제안이 입력칸 위 한 줄로 줄어든다 -->
+    <div v-if="thread.length" class="flex gap-1.5 overflow-x-auto border-t px-3 pb-1 pt-2.5 [scrollbar-width:none]">
+      <button
+        v-for="t in suggestions"
+        :key="t.label"
+        type="button"
+        :disabled="busy || (t.needsTarget && !target)"
+        class="shrink-0 whitespace-nowrap rounded-full bg-primary/[0.07] px-3 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:bg-primary/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-45"
+        @click="run(t)"
+      >
+        {{ t.label }}
+      </button>
+    </div>
+    <form class="flex gap-2 p-3" :class="thread.length ? '' : 'border-t'" @submit.prevent="send">
       <input
         ref="inputEl"
         v-model="input"

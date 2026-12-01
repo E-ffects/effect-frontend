@@ -12,6 +12,7 @@ import KpiSection from '@/components/KpiSection.vue'
 import TrendWidget from '@/components/TrendWidget.vue'
 import WidgetBoard from '@/components/WidgetBoard.vue'
 import { api, fmtDate, fmtWon } from '@/lib/api'
+import { rateCalc } from '@/lib/format'
 import { localToday, usePeriod } from '@/lib/meta'
 import { reportLoadError } from '@/lib/state'
 import { CS_STATUS, LEVEL_TONE, pick } from '@/lib/caseLabels'
@@ -98,26 +99,32 @@ watch(
 const elapsed = (openedAt) => Math.max(0, Math.round((new Date(todayStr) - new Date(String(openedAt).slice(0, 10))) / 86400000))
 const toList = (query) => router.push({ path: '/rmas', query })
 
-// CS 성과 KPI 1: 처리 완료율
-const closureRate = computed(() => {
-  if (!data.value) return null
-  const closed = data.value.kpis.closed_count || 0
-  const pending = data.value.kpis.pending_count || 0
-  const denom = closed + pending
-  const pct = denom ? Math.round((closed / denom) * 1000) / 10 : 100
-  return { value: pct, calc: `${closed.toLocaleString()}건 ÷ ${denom.toLocaleString()}건 × 100` }
+// CS 성과 KPI 1 (xlsx 기준): 첫 회신 기한 준수율 (접수 후 24시간 내 첫 고객 회신, 목표 95% 이상)
+const firstReplySlaKpi = computed(() => {
+  const r = data.value?.kpis?.first_reply_sla_rate
+  if (!r) return null
+  const ach = r.value == null ? null : Math.min(100, Math.round((r.value / 95) * 1000) / 10)
+  return {
+    value: r.value,
+    delta: ach != null ? `달성 ${ach}%` : '',
+    deltaTone: r.value == null ? 'muted' : r.value >= 95 ? 'up-good' : r.value >= 85 ? 'warn' : 'down-bad',
+    note: r.den ? `목표 95% · ${r.num.toLocaleString()}/${r.den.toLocaleString()}건` : '24시간 경과 접수 0건',
+    calc: rateCalc(r),
+  }
 })
 
-// CS 성과 KPI 2: 7일 응대 준수율 (SLA)
-const slaRate = computed(() => {
-  if (!waiting.value) return null
-  const items = waiting.value.items || []
-  const total = items.length
-  if (!total) return { value: 100, overdue: 0, calc: '미회신 대기 건 없음 (100%)' }
-  const within = items.filter((r) => elapsed(r.opened_at) <= 7).length
-  const overdue = total - within
-  const pct = Math.round((within / total) * 1000) / 10
-  return { value: pct, overdue, calc: `7일 이내 ${within}건 ÷ 미회신 ${total}건 × 100` }
+// CS 성과 KPI 2 (xlsx 기준): 고객 조치 이행률 (처리 방법 결정 RMA 중 조치 실행 기록 비율, 목표 95% 이상)
+const actionExecKpi = computed(() => {
+  const r = data.value?.kpis?.customer_action_execution_rate
+  if (!r) return null
+  const ach = r.value == null ? null : Math.min(100, Math.round((r.value / 95) * 1000) / 10)
+  return {
+    value: r.value,
+    delta: ach != null ? `달성 ${ach}%` : '',
+    deltaTone: r.value == null ? 'muted' : r.value >= 95 ? 'up-good' : r.value >= 90 ? 'warn' : 'down-bad',
+    note: r.den ? `목표 95% · ${r.num.toLocaleString()}/${r.den.toLocaleString()}건` : '처리 결정 건 0건',
+    calc: rateCalc(r),
+  }
 })
 
 // 고객사별 접수 TOP 5
@@ -195,26 +202,36 @@ const statusBreakdown = computed(() => {
     </template>
 
     <template #performance>
-      <template v-if="closureRate && slaRate">
+      <template v-if="data">
         <KpiCard
           performance
-          label="CS 처리 완료율"
-          :value="closureRate.value"
+          label="첫 회신 기한 준수율"
+          :value="firstReplySlaKpi?.value"
           unit="%"
-          note="진행·완료 대비 종결 비율"
+          :delta="firstReplySlaKpi?.delta"
+          :delta-tone="firstReplySlaKpi?.deltaTone"
+          :note="firstReplySlaKpi?.note"
           :clickable="false"
-          :formula="{ expr: '기간 내 처리 종료 ÷ (기간 내 처리 종료 + 미종료) × 100', calc: closureRate.calc }"
+          :formula="{
+            expr: '접수 후 24시간 내 첫 고객 회신을 기록한 RMA ÷ 24시간 기한이 지난 접수 RMA × 100',
+            calc: firstReplySlaKpi?.calc,
+            note: '미회신 상태로 24시간 기한을 넘긴 건도 분모에 포함합니다. 임시 목표: 24시간 내 95% 이상.',
+          }"
         />
         <KpiCard
           performance
-          label="7일 응대 준수율"
-          :value="slaRate.value"
+          label="고객 조치 이행률"
+          :value="actionExecKpi?.value"
           unit="%"
-          :delta="slaRate.overdue ? `7일 초과 ${slaRate.overdue}건` : '지연 없음'"
-          :delta-tone="slaRate.overdue ? 'warn' : 'good'"
-          note="미회신 건 7일 SLA 기준"
+          :delta="actionExecKpi?.delta"
+          :delta-tone="actionExecKpi?.deltaTone"
+          :note="actionExecKpi?.note"
           :clickable="false"
-          :formula="{ expr: '미회신 중 7일 이내 건수 ÷ 전체 미회신 건수 × 100', calc: slaRate.calc, note: '접수일로부터 7일 이내 1차 회신을 목표로 측정합니다.' }"
+          :formula="{
+            expr: '처리 방법을 결정한 RMA 중 조치 실행을 기록한 RMA ÷ 처리 방법을 결정한 RMA × 100',
+            calc: actionExecKpi?.calc,
+            note: '초기 목표: 95% 이상 (v6 기준선 92.7%에서 약 2.3%p 개선).',
+          }"
         />
       </template>
       <template v-else><Skeleton v-for="i in 2" :key="i" class="h-[112px] rounded-xl" /></template>

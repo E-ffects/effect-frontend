@@ -429,13 +429,25 @@ function csDashboard(query = {}) {
   const inPeriod = (t) => t && String(t).slice(0, 10) >= from && String(t).slice(0, 10) <= to
   const claims = Object.values(db.claims)
   const closedAt = (id) => (db.actions[id] || []).filter((a) => a.executed_at).map((a) => a.executed_at).sort().at(-1)
+  const periodClaims = claims.filter((c) => inPeriod(c.opened_at))
+  const nowMs = Date.parse(NOW)
+  const dueClaims = periodClaims.filter((c) => Date.parse(c.opened_at) + 86400000 <= nowMs)
+  const onTimeReplies = dueClaims.filter((c) => {
+    const first = (db.comms[c.rma_id] || []).filter((m) => m.audience === 'customer' && m.sent_at).map((m) => Date.parse(m.sent_at)).sort((a, b) => a - b)[0]
+    return first != null && first <= Date.parse(c.opened_at) + 86400000
+  })
+  const decidedClaims = periodClaims.filter((c) => (db.actions[c.rma_id] || []).some((a) => a.decided_at))
+  const executedClaims = decidedClaims.filter((c) => (db.actions[c.rma_id] || []).some((a) => a.decided_at && a.executed_at))
+  const mkRate = (num, den) => ({ value: den ? Math.round((num * 1000) / den) / 10 : null, num, den })
   return {
     period: { from, to }, as_of: NOW,
     kpis: {
-      received_count: claims.filter((c) => inPeriod(c.opened_at)).length,
+      received_count: periodClaims.length,
       pending_count: claims.filter((c) => c.cs_status !== 'CLOSED').length,
       closed_count: claims.filter((c) => c.cs_status === 'CLOSED' && inPeriod(closedAt(c.rma_id))).length,
       estimated_loss_krw: 0,
+      first_reply_sla_rate: mkRate(onTimeReplies.length, dueClaims.length),
+      customer_action_execution_rate: mkRate(executedClaims.length, decidedClaims.length),
     },
   }
 }

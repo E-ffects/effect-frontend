@@ -62,23 +62,23 @@ function scrollToRepeat() {
   />
 
   <!-- ⑤ KPI: 주요 현황 3 | 품질 성과 KPI 2 -->
-  <KpiSection performance-label="품질 성과">
+  <KpiSection performance-label="품질 성과" :overview="3">
     <template #overview>
       <template v-if="data">
         <KpiCard label="총 RMA" :icon="Package" :value="data.kpis.total_rma.value" unit="건" :delta="deltaShort(data.kpis.total_rma.change_pct)" :delta-tone="tone(data.kpis.total_rma.change_pct)" note="직전 동기간 대비" @click="toList()" />
         <KpiCard label="반복 불량 패턴" :icon="Repeat" :value="data.kpis.repeat_patterns.value" unit="개" :delta="data.kpis.repeat_patterns.new ? `신규 ${data.kpis.repeat_patterns.new}` : ''" delta-tone="warn" note="같은 패턴 2건 이상 기준" @click="scrollToRepeat" />
-        <KpiCard label="가정 단가 기반 추정 손실" span="xl:col-span-2" :icon="Banknote" :value="fmtWon(data.kpis.loss.value)" :delta="deltaShort(data.kpis.loss.change_pct)" :delta-tone="tone(data.kpis.loss.change_pct)" note="선택 기간 발생분" @click="toList()" />
+        <KpiCard label="가정 단가 기반 추정 손실" :icon="Banknote" :value="fmtWon(data.kpis.loss.value)" :delta="deltaShort(data.kpis.loss.change_pct)" :delta-tone="tone(data.kpis.loss.change_pct)" note="선택 기간 발생분" @click="toList()" />
       </template>
-      <template v-else><Skeleton v-for="i in 3" :key="i" :class="i === 3 ? 'xl:col-span-2' : ''" class="h-[112px] rounded-xl" /></template>
+      <template v-else><Skeleton v-for="i in 3" :key="i" class="h-[112px] rounded-xl" /></template>
     </template>
     <template #performance>
       <template v-if="data">
-        <KpiCard performance span="xl:col-span-2" label="원인 확정률" :value="data.kpis.cause_confirm_rate.value" unit="%" note="원인이 기록된 사례 비율" :clickable="false"
+        <KpiCard performance label="원인 확정률" :value="data.kpis.cause_confirm_rate.value" unit="%" note="원인이 기록된 사례 비율" :clickable="false"
           :formula="{ expr: '원인이 기록된 RMA ÷ 기간 내 접수 RMA × 100', calc: rateCalc(data.kpis.cause_confirm_rate) }" />
-        <KpiCard performance span="xl:col-span-2" label="대책 효과율" :value="data.kpis.countermeasure_effect_rate.value" unit="%" note="완료 대책 중 효과 확인 비율" :clickable="false"
+        <KpiCard performance label="대책 효과율" :value="data.kpis.countermeasure_effect_rate.value" unit="%" note="완료 대책 중 효과 확인 비율" :clickable="false"
           :formula="{ expr: '효과있고 재발 없는 대책 ÷ 기간 내 완료 대책 × 100', calc: rateCalc(data.kpis.countermeasure_effect_rate) }" />
       </template>
-      <template v-else><Skeleton v-for="i in 2" :key="i" class="h-[112px] rounded-xl xl:col-span-2" /></template>
+      <template v-else><Skeleton v-for="i in 2" :key="i" class="h-[112px] rounded-xl" /></template>
     </template>
   </KpiSection>
 

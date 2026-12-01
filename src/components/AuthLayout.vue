@@ -10,7 +10,7 @@ import BrandMark from './BrandMark.vue'
     <div class="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-[1400px] overflow-hidden rounded-[28px] bg-white p-2 shadow-[0_24px_80px_rgba(0,0,0,0.5)] sm:min-h-[calc(100vh-2.5rem)] lg:min-h-[calc(100vh-3rem)] lg:grid-cols-2">
       <!-- 왼쪽: 그림 패널 -->
       <aside class="relative hidden flex-col justify-between overflow-hidden rounded-[22px] bg-[#0a0a0f] p-10 text-white lg:flex xl:p-12">
-        <img src="/brand/login-art.webp" alt="" class="absolute inset-0 size-full object-cover" />
+        <img src="/brand/login-art.webp" alt="" class="absolute inset-0 size-full object-cover object-[72%_50%]" />
         <!-- 위아래를 어둡게: 글자가 그림 위에서도 또렷하게 -->
         <span class="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/80" aria-hidden="true" />
 
@@ -20,7 +20,7 @@ import BrandMark from './BrandMark.vue'
 
         <div class="relative">
           <h1 class="text-balance font-display text-[44px] font-medium leading-[1.22] tracking-[-0.01em] xl:text-[54px]">
-            RMA, 더 명확한 분석.<br />더 빠른 대응.<br /><span class="text-[#ff5a73]">더 나은 품질.</span>
+            RMA, 더 명확한 분석.<br />더 빠른 대응.<br /><span class="text-[#ffb84d]">더 나은 품질.</span>
           </h1>
           <p class="mt-7 max-w-[420px] text-[14.5px] leading-[1.75] text-white/80">RMA 데이터에서 반복되는 문제를 발견하고,<br />근거 있는 의사결정으로 연결합니다.</p>
         </div>
@@ -28,7 +28,7 @@ import BrandMark from './BrandMark.vue'
 
       <!-- 오른쪽: 폼 -->
       <main class="flex flex-col px-6 py-8 sm:px-10 lg:px-12">
-        <div class="flex justify-center"><BrandMark /></div>
+        <div class="flex justify-center"><BrandMark large /></div>
         <div class="flex flex-1 items-center justify-center py-10">
           <div class="w-full max-w-[400px]"><slot /></div>
         </div>

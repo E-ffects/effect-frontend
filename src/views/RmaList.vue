@@ -268,14 +268,14 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
     <span class="ml-auto text-xs text-muted-foreground">총 <b class="text-foreground tabular">{{ data?.total ?? '—' }}</b>건</span>
   </div>
 
-  <div class="overflow-hidden rounded-[14px] border bg-card">
+  <div class="overflow-hidden rounded-[14px] border border-[#dee2e6] bg-card">
     <table class="w-full table-fixed text-sm">
       <colgroup><col v-for="c in columns" :key="c.label" :style="{ width: c.w }" /></colgroup>
-      <thead class="border-b bg-muted/40 text-xs text-muted-foreground">
+      <thead class="border-b border-[#dee2e6] bg-[#f1f3f5] text-xs font-semibold text-[#495057]">
         <tr>
-          <th v-for="c in columns" :key="c.label" :class="c.center ? 'text-center' : 'text-left'" class="px-3 py-2.5 font-medium">
+          <th v-for="c in columns" :key="c.label" :class="c.center ? 'text-center' : 'text-left'" class="px-3 py-3 font-semibold">
             <button
-              v-if="c.key" :class="sortOf(c.key) ? 'text-foreground' : ''" class="inline-flex items-center gap-1 hover:text-foreground"
+              v-if="c.key" :class="sortOf(c.key) ? 'font-bold text-foreground' : ''" class="inline-flex items-center gap-1 hover:text-foreground"
               title="클릭할 때마다 내림차순 → 오름차순 → 해제, 여러 열을 함께 정렬할 수 있습니다" @click="setSort(c.key)"
             >
               {{ c.label }}

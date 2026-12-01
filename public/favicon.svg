@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- E!ffect 파비콘: 어두운 타일 위에 흰 E, 워드마크처럼 빨간 느낌표 -->
+  <rect width="64" height="64" rx="15" fill="#14161c"/>
+  <path fill="#fff" d="M13 13h25v8H21v7h14v8H21v7h17v8H13z"/>
+  <rect x="43" y="13" width="8" height="25" rx="4" fill="#ea002c"/>
+  <circle cx="47" cy="46" r="4.5" fill="#ea002c"/>
+</svg>

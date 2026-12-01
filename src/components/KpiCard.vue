@@ -40,7 +40,7 @@ const toneCls = {
   <component
     :is="clickable ? 'button' : 'div'"
     :tabindex="!clickable && formula ? 0 : undefined"
-    class="group flex min-h-[112px] flex-col items-center rounded-xl border px-4 pb-3.5 pt-4 text-center shadow-card transition hover:shadow-card-hover"
+    class="group flex min-h-[112px] flex-col items-start rounded-xl border px-4 pb-3.5 pt-4 text-left shadow-card transition hover:shadow-card-hover"
     :class="[
       performance ? 'border-perf-line bg-perf' : 'bg-card',
       clickable ? 'hover:border-[#cfd3da] hover:bg-[#fcfcfd]' : '',
@@ -48,14 +48,14 @@ const toneCls = {
     ]"
     @click="clickable && $emit('click')"
   >
-    <span class="flex items-center justify-center gap-1 text-[13px] font-semibold leading-tight text-foreground xl:text-[14px]">
+    <span class="flex w-full items-center justify-start gap-1 text-[13px] font-semibold leading-tight text-foreground xl:text-[14px]">
       <span class="truncate">{{ label }}</span>
       <Info v-if="formula" class="size-3.5 shrink-0 text-sk-orange xl:size-4" aria-hidden="true" />
     </span>
     <span class="mt-3 whitespace-nowrap text-[24px] font-bold leading-none tracking-[-0.03em] tabular xl:text-[28px]">
       {{ value ?? '—' }}<span v-if="unit && value != null" class="ml-1 text-xs font-medium text-[#5f6673] xl:text-sm">{{ unit }}</span>
     </span>
-    <span class="mt-auto pt-3 text-center text-[12px] leading-tight tabular">
+    <span class="mt-auto pt-3 text-left text-[12px] leading-tight tabular">
       <slot name="foot">
         <span v-if="delta" :class="toneCls[deltaTone]">{{ delta }}</span>
         <span v-if="note" class="text-[#6f7684]"><template v-if="delta">&nbsp; </template>{{ note }}</span>

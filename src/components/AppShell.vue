@@ -73,7 +73,7 @@ async function logout() {
     <!-- 왼쪽 사이드바: 데스크톱에서는 화면 높이에 붙어 있고, 좁은 화면에서는 서랍 -->
     <aside
       :class="navOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-      class="fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-[#eef0f3] px-3 py-4 transition-transform duration-200 ease-[var(--ease-out)] lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:transition-none"
+      class="fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col bg-[#e2e8f3] px-3 py-4 transition-transform duration-200 ease-[var(--ease-out)] lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:transition-none"
       aria-label="사이드바"
     >
       <div class="flex items-center justify-between px-2 pb-5 pt-1">

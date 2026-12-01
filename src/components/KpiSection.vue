@@ -17,7 +17,7 @@ defineProps({
   <div class="mb-4 grid grid-cols-1 gap-4 2xl:grid-cols-[2fr_1fr] 2xl:gap-0">
     <section class="flex min-w-0 flex-col border-b border-[#d8dce3] pb-4 2xl:border-b-0 2xl:border-r 2xl:pb-0 2xl:pr-4">
       <p class="mb-2.5 text-left text-[17px] font-bold tracking-tight text-foreground">{{ overviewLabel }}</p>
-      <div class="grid flex-1 grid-cols-2 gap-3 lg:grid-cols-4"><slot name="overview" /></div>
+      <div :class="overview === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'" class="grid flex-1 grid-cols-2 gap-3"><slot name="overview" /></div>
     </section>
     <section class="flex min-w-0 flex-col 2xl:pl-4">
       <p class="mb-2.5 flex items-center gap-1.5 text-left text-[17px] font-bold tracking-tight text-foreground">

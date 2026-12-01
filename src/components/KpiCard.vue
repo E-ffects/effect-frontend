@@ -48,12 +48,12 @@ const toneCls = {
     ]"
     @click="clickable && $emit('click')"
   >
-    <span class="flex items-center justify-center gap-1.5 text-[14px] font-semibold text-foreground">
-      {{ label }}
-      <Info v-if="formula" class="size-4 text-sk-orange" aria-hidden="true" />
+    <span class="flex items-center justify-center gap-1 text-[13px] font-semibold leading-tight text-foreground xl:text-[14px]">
+      <span class="truncate">{{ label }}</span>
+      <Info v-if="formula" class="size-3.5 shrink-0 text-sk-orange xl:size-4" aria-hidden="true" />
     </span>
-    <span class="mt-3 text-[30px] font-bold leading-none tracking-[-0.03em] tabular">
-      {{ value ?? '—' }}<span v-if="unit && value != null" class="ml-1 text-sm font-medium text-[#5f6673]">{{ unit }}</span>
+    <span class="mt-3 whitespace-nowrap text-[24px] font-bold leading-none tracking-[-0.03em] tabular xl:text-[28px]">
+      {{ value ?? '—' }}<span v-if="unit && value != null" class="ml-1 text-xs font-medium text-[#5f6673] xl:text-sm">{{ unit }}</span>
     </span>
     <span class="mt-auto pt-3 text-center text-[12px] leading-tight tabular">
       <slot name="foot">

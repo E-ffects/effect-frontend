@@ -12,11 +12,11 @@ defineEmits(['select'])
 </script>
 
 <template>
-  <ul>
-    <li v-for="(it, i) in items" :key="it.key" class="border-b border-[#f1f2f5] last:border-0">
+  <ul class="flex h-full flex-col">
+    <li v-for="(it, i) in items" :key="it.key" class="flex flex-1 items-center border-b border-[#f1f2f5] last:border-0">
       <button
-        :class="compact ? 'py-2.5' : 'py-3'"
-        class="group flex w-full items-center gap-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        :class="compact ? 'py-2' : 'py-3'"
+        class="group flex h-full w-full items-center gap-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         :title="it.hint"
         @click="$emit('select', it)"
       >

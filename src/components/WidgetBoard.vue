@@ -21,8 +21,8 @@ const localKey = () => `rma.widgetLayout.${props.dashboard}`
 const clone = (v) => JSON.parse(JSON.stringify(v || []))
 
 const visible = computed(() => layout.value.filter((w) => !w.hidden))
-// 4열 격자: 1/4폭은 넓은 화면에서만 한 칸, 좁아지면 반·전체로 늘어난다
-const SPAN = { quarter: 'col-span-4 md:col-span-2 xl:col-span-1', half: 'col-span-4 xl:col-span-2', full: 'col-span-4' }
+// 4열 격자: 1/4폭은 데스크톱(lg 이상)에서 한 칸, 좁아지면 반·전체로 늘어난다 (KpiSection의 lg:grid-cols-12와 같은 분기점)
+const SPAN = { quarter: 'col-span-4 md:col-span-2 lg:col-span-1', half: 'col-span-4 lg:col-span-2', full: 'col-span-4' }
 const NEXT = { quarter: 'half', half: 'full', full: 'quarter' }
 const SIZE_LABEL = { quarter: '1/4폭', half: '1/2폭', full: '전체폭' }
 const hidden = computed(() => layout.value.filter((w) => w.hidden))

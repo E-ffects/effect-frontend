@@ -58,7 +58,7 @@ body {
     border-color: var(--color-border);
   }
   body {
-    background-color: #e9ecef;
+    background-color: #f1f3f5;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bot, CheckCircle2, ChevronRight, ClipboardCheck, FilePlus2, Lock, PauseCircle, RefreshCw, Search, Send, Sparkles } from 'lucide-vue-next'
+import { Bot, CheckCircle2, ClipboardCheck, FilePlus2, Lock, MessageCircle, PauseCircle, RefreshCw, Search, Send, Sparkles, SquarePen, X } from 'lucide-vue-next'
 import Button from './ui/Button.vue'
 import StreamBubble from './StreamBubble.vue'
 import RmaSphere from './RmaSphere.vue'
@@ -270,128 +270,93 @@ async function send() {
 
 const stepIcon = { done: CheckCircle2, hold: PauseCircle }
 
-// 패널 접기·펴기: DesignBookmark "Sidebar Collapse"(sidebar-collapse/side.js)의 스프링을 그대로 쓴다.
-// - 너비 하나의 스프링(260 24): 380px ↔ 64px. 안쪽 내용은 380px 그대로 두고 바깥만 줄여 잘라낸다
-// - 펼칠 때 제목·분석 대상·작업 버튼·대화·입력이 위에서부터 0.04초 간격으로 차례로 나타난다(300 26). 접을 때는 한꺼번에
-// - 접기 화살표가 반 바퀴 돌고(300 22), 접힌 띠(64px)에는 작업 아이콘이 남아 바로 누를 수 있다
-// 좁은 화면(lg 미만)에서는 예전처럼 덮개 패널: 접으면 사라진다
-const OPEN_W = 380
-const RAIL_W = 64
-const side = ref(null)
-const toggleBtn = ref(null)
-const logo = ref(null)
-const rail = ref(null)
-const cascade = []
-const W = S(agentPanel.open ? OPEN_W : RAIL_W, 260, 24)
-const R = S(agentPanel.open ? 0 : 1, 300, 22)
-const labels = Array.from({ length: 10 }, () => S(agentPanel.open ? 1 : 0, 300, 26))
-let cascadeTimers = []
-const wide = typeof matchMedia === 'function' ? matchMedia('(min-width: 1024px)') : null
+// 팝업 열기·닫기: 스프링 하나(320 28)로 오른쪽 아래 런처에서 올라오며 나타나고, 닫을 때는 같은 스프링으로 되돌아간다.
+// - 팝업은 런처 쪽을 기준으로 0.94배에서 1배로 커지며 16px 올라온다
+// - 런처 아이콘은 말풍선이 돌며 X로 바뀐다
+// 움직임 줄이기면 스프링이 튕김 없이 바로 멈춘다 (lib/spring.js)
+const popup = ref(null)
+const chatIcon = ref(null)
+const closeIcon = ref(null)
+const P = S(agentPanel.open ? 1 : 0, 320, 28)
 
-const panelMotion = {
+const popupMotion = {
   frame(dt) {
-    step(W, dt)
-    step(R, dt)
-    labels.forEach((l) => step(l, dt))
+    step(P, dt)
   },
   render() {
-    if (!side.value) return
-    side.value.style.width = wide?.matches ? `${W.x.toFixed(2)}px` : ''
-    const r = clamp(R.x, 0, 1)
-    toggleBtn.value.firstElementChild.style.transform = `rotate(${(180 * R.x).toFixed(2)}deg)`
-    toggleBtn.value.style.right = `${(14 + r * 4).toFixed(2)}px`
-    logo.value.style.opacity = clamp(1 - R.x * 2, 0, 1).toFixed(3)
-    rail.value.style.opacity = clamp(r * 1.6 - 0.6, 0, 1).toFixed(3)
-    cascade.forEach((el, i) => {
-      if (!el) return
-      const o = clamp(labels[i].x, 0, 1)
-      el.style.opacity = o.toFixed(3)
-      el.style.transform = `translateX(${((1 - o) * -10).toFixed(2)}px)`
-    })
+    if (!popup.value) return
+    const o = clamp(P.x, 0, 1)
+    popup.value.style.opacity = o.toFixed(3)
+    popup.value.style.transform = `translateY(${((1 - P.x) * 16).toFixed(2)}px) scale(${(0.94 + 0.06 * P.x).toFixed(4)})`
+    popup.value.style.visibility = P.x < 0.005 && !agentPanel.open ? 'hidden' : 'visible'
+    chatIcon.value.style.opacity = (1 - o).toFixed(3)
+    chatIcon.value.style.transform = `rotate(${(-90 * o).toFixed(2)}deg) scale(${(1 - 0.4 * o).toFixed(3)})`
+    closeIcon.value.style.opacity = o.toFixed(3)
+    closeIcon.value.style.transform = `rotate(${(90 * (1 - o)).toFixed(2)}deg) scale(${(0.6 + 0.4 * o).toFixed(3)})`
   },
-  idle: () => settled(W) && settled(R) && labels.every(settled),
+  idle: () => settled(P),
 }
 
 watch(
   () => agentPanel.open,
   (o) => {
-    cascadeTimers.forEach(clearTimeout)
-    cascadeTimers = []
-    W.t = o ? OPEN_W : RAIL_W
-    R.t = o ? 0 : 1
-    labels.forEach((l, i) =>
-      o ? cascadeTimers.push(setTimeout(() => agentPanel.open && ((l.t = 1), animate(panelMotion)), (0.06 + i * 0.04) * 1000)) : (l.t = 0),
-    )
-    animate(panelMotion)
+    P.t = o ? 1 : 0
+    animate(popupMotion)
+    if (o) nextTick(() => inputEl.value?.focus())
   },
 )
 
-// 접힌 띠의 작업 아이콘: 패널을 펴고 그 작업을 바로 실행
-function runFromRail(t) {
-  setAgentPanelOpen(true)
-  run(t)
+// 새 대화: 화면의 대화만 비운다. 다음 질문은 thread_id 없이 가서 새 스레드가 된다
+function newChat() {
+  if (busy.value) return
+  agentPanel.thread = []
+  currentThreadId.value = null
 }
 
-const onResize = () => panelMotion.render()
 onMounted(() => {
-  ;[W, R, ...labels].forEach(snap)
-  panelMotion.render()
-  wide?.addEventListener('change', onResize)
+  snap(P)
+  popupMotion.render()
 })
-onBeforeUnmount(() => {
-  cascadeTimers.forEach(clearTimeout)
-  stop(panelMotion)
-  wide?.removeEventListener('change', onResize)
-})
+onBeforeUnmount(() => stop(popupMotion))
 </script>
 
 <template>
-  <aside
-    ref="side"
-    :class="agentPanel.open ? '' : 'max-lg:hidden'"
-    class="fixed inset-y-0 right-0 z-40 w-[380px] max-w-full overflow-hidden border-l bg-card shadow-[-12px_0_32px_rgba(32,35,43,0.08)] lg:sticky lg:top-16 lg:z-10 lg:h-[calc(100vh-4rem)] lg:shrink-0 lg:shadow-none"
-    aria-label="에이전트 패널"
+  <!-- 오른쪽 아래 플로팅 팝업: 런처를 누르면 위로 열린다. 본문 폭은 건드리지 않는다 -->
+  <section
+    ref="popup"
+    :inert="!agentPanel.open"
+    :class="agentPanel.open ? '' : 'invisible opacity-0'"
+    class="fixed bottom-[88px] right-6 z-40 flex h-[min(612px,calc(100dvh-7.5rem))] w-[380px] max-w-[calc(100vw-1.5rem)] origin-bottom-right flex-col overflow-hidden rounded-2xl bg-card shadow-[0_12px_32px_rgba(32,35,43,0.18),0_2px_8px_rgba(32,35,43,0.08)] max-sm:right-3"
+    role="dialog"
+    aria-label="RMA AI 어시스턴트"
+    @keydown.esc="setAgentPanelOpen(false)"
   >
-    <!-- 접기·펴기 버튼: 늘 패널 오른쪽 위. 접히면 로고 자리에 온다 -->
-    <button
-      ref="toggleBtn"
-      type="button"
-      class="absolute top-2.5 z-20 grid size-7 place-items-center rounded-lg text-[#4a505c] transition-colors hover:bg-muted hover:text-foreground"
-      :aria-expanded="agentPanel.open"
-      :aria-label="agentPanel.open ? '패널 접기' : '패널 펴기'"
-      :title="agentPanel.open ? '패널 접기' : '에이전트 패널 펴기'"
-      @click="setAgentPanelOpen(!agentPanel.open)"
-    >
-      <ChevronRight class="size-4 will-change-transform" />
-    </button>
-
-    <!-- 접힌 띠: 작업 아이콘 -->
-    <div ref="rail" :inert="agentPanel.open" class="absolute inset-y-0 left-0 z-10 flex w-16 flex-col items-center gap-1.5 border-r-0 pt-14 opacity-0">
-      <span class="mb-1 h-px w-8 bg-border" />
-      <button
-        v-for="t in tasks"
-        :key="t.key"
-        type="button"
-        :disabled="busy || (t.needsTarget && !target)"
-        :title="t.needsTarget && !target ? `${t.title} (RMA를 열면 쓸 수 있습니다)` : t.title"
-        :aria-label="t.title"
-        class="grid size-10 place-items-center rounded-lg text-primary transition-colors hover:bg-brand-soft disabled:pointer-events-none disabled:opacity-40"
-        @click="runFromRail(t)"
-      >
-        <component :is="t.icon" class="size-[18px]" />
-      </button>
-      <span v-if="activeScope" class="mt-2 rotate-180 text-[11px] font-semibold text-muted-foreground tabular [writing-mode:vertical-rl]">{{ activeScope.id }}</span>
-    </div>
-
-    <div :inert="!agentPanel.open" class="flex h-full w-[380px] max-w-full flex-col">
     <div class="flex items-center gap-2 border-b px-4 py-3">
-      <span ref="logo" class="grid place-items-center"><Sparkles class="size-4" /></span>
-      <p :ref="(el) => (cascade[0] = el)" class="text-sm font-semibold">RMA AI 어시스턴트</p>
-      <span class="size-7" aria-hidden="true" />
+      <span class="grid size-7 place-items-center rounded-full bg-brand-soft text-primary"><Sparkles class="size-4" /></span>
+      <p class="text-sm font-semibold">RMA AI 어시스턴트</p>
+      <button
+        type="button"
+        :disabled="busy || !thread.length"
+        class="ml-auto grid size-7 place-items-center rounded-lg text-[#4a505c] transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+        title="새 대화"
+        aria-label="새 대화"
+        @click="newChat"
+      >
+        <SquarePen class="size-4" />
+      </button>
+      <button
+        type="button"
+        class="grid size-7 place-items-center rounded-lg text-[#4a505c] transition-colors hover:bg-muted hover:text-foreground"
+        title="닫기"
+        aria-label="닫기"
+        @click="setAgentPanelOpen(false)"
+      >
+        <X class="size-4" />
+      </button>
     </div>
 
     <!-- 분석 대상 -->
-    <div :ref="(el) => (cascade[1] = el)" class="flex items-center gap-2 whitespace-nowrap border-b bg-muted/50 px-4 py-2 text-xs">
+    <div class="flex items-center gap-2 whitespace-nowrap border-b bg-muted/50 px-4 py-2 text-xs">
       <span class="text-muted-foreground">분석 대상</span>
       <span v-if="activeScope" class="tabular rounded-md border bg-card px-1.5 py-0.5 font-semibold">
         {{ activeScope.type === 'PATTERN' ? `패턴 ${activeScope.id}` : activeScope.id }}
@@ -405,7 +370,6 @@ onBeforeUnmount(() => {
       <button
         v-for="(t, i) in tasks"
         :key="t.key"
-        :ref="(el) => (cascade[2 + i] = el)"
         :disabled="busy || (t.needsTarget && !target)"
         class="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-left transition-colors hover:border-brand-line hover:bg-brand-soft disabled:pointer-events-none disabled:opacity-45"
         @click="run(t)"
@@ -419,10 +383,10 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 결과 -->
-    <div :ref="(el) => ((scroller = el), (cascade[5] = el))" class="flex-1 space-y-3 overflow-y-auto p-4">
+    <div ref="scroller" class="flex-1 space-y-3 overflow-y-auto p-4">
       <!-- 빈 대화: 숨 쉬는 RMA 구체. 누르면 글자로 모인 뒤 대화가 열린다 -->
       <div v-if="!thread.length" class="flex min-h-full flex-col items-center justify-center pb-6">
-        <div class="h-[240px] w-full">
+        <div class="h-[170px] w-full">
           <RmaSphere word="RMA" @activate="startChat" />
         </div>
         <p class="mt-1 text-[15px] font-bold">안녕하세요, {{ auth.user?.name || '담당자' }}님.</p>
@@ -554,7 +518,7 @@ onBeforeUnmount(() => {
       </template>
     </div>
 
-    <form :ref="(el) => (cascade[6] = el)" class="flex gap-2 border-t p-3" @submit.prevent="send">
+    <form class="flex gap-2 border-t p-3" @submit.prevent="send">
       <input
         ref="inputEl"
         v-model="input"
@@ -564,6 +528,17 @@ onBeforeUnmount(() => {
       />
       <Button type="submit" size="icon" :disabled="busy || !input.trim() || !aiState.available" aria-label="전송"><Send class="size-4" /></Button>
     </form>
-    </div>
-  </aside>
+  </section>
+
+  <button
+    type="button"
+    :aria-expanded="agentPanel.open"
+    :class="agentPanel.open ? 'bg-card text-foreground' : 'bg-primary text-primary-foreground'"
+    class="fixed bottom-6 right-6 z-40 grid size-14 place-items-center rounded-full shadow-[0_8px_20px_rgba(32,35,43,0.22),0_1px_4px_rgba(32,35,43,0.12)] transition-[background-color,color,transform] duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    :aria-label="agentPanel.open ? 'RMA AI 어시스턴트 닫기' : 'RMA AI 어시스턴트 열기'"
+    @click="setAgentPanelOpen(!agentPanel.open)"
+  >
+    <span ref="chatIcon" class="absolute grid place-items-center"><MessageCircle class="size-6" /></span>
+    <span ref="closeIcon" class="absolute grid place-items-center opacity-0"><X class="size-6" /></span>
+  </button>
 </template>

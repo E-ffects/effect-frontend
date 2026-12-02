@@ -17,15 +17,19 @@ const CHOICES = [
   { value: 'PRE_ACTION_PRODUCT', label: '조치 전 생산품' },
   { value: 'NEW', label: '신규' },
 ]
-// AI recurrence_check.status와 일치하는 확정값 (다르면 사유 입력 필수)
+// AI recurrence_check.status와 같은 결론으로 보는 확정값 (백엔드와 동일 기준, 불일치 시 사유 필수)
 const AI_MATCH = {
-  RECURRENCE: 'RECURRENCE',
-  PRE_ACTION_PRODUCT: 'PRE_ACTION_PRODUCT',
-  NOT_APPLICABLE: 'NEW',
+  RECURRENCE: ['RECURRENCE', 'SPREAD_RECURRENCE'],
+  PRE_ACTION_PRODUCT: ['PRE_ACTION_PRODUCT'],
+  NOT_APPLICABLE: ['NEW'],
+  PENDING_CAUSE_REVIEW: [],
 }
 const aiLabel = computed(() => (props.ai?.status ? pick(RECURRENCE, props.ai.status).label : null))
-const aiExpected = computed(() => AI_MATCH[props.ai?.status] || null)
-const needsReason = (decision) => Boolean(aiExpected.value && decision !== aiExpected.value)
+const needsReason = (decision) => {
+  const status = props.ai?.status
+  if (!status || !(status in AI_MATCH)) return false
+  return !AI_MATCH[status].includes(decision)
+}
 
 const saving = ref('')
 const done = ref(null)

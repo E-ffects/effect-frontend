@@ -375,11 +375,26 @@ function approvals(query) {
 // GET /api/rmas (Spring RmaListResponse와 같은 필드). 목업은 들고 있는 케이스만 나열한다
 const SORT_KEYS = ['rma_id', 'opened_at', 'customer_name', 'reported_part_no', 'detection_stage', 'major_name', 'minor_name',
   'classification_status', 'claimed_defect_qty', 'severity', 'cs_status', 'analysis_level', 'analysis_state']
+const RECUR_DECISION_TO_VERDICT = {
+  RECURRENCE: 'RECURRENCE',
+  SPREAD_RECURRENCE: 'RECURRENCE',
+  PRE_ACTION_PRODUCT: 'PRE_ACTION_PRODUCT',
+  NEW: 'NOT_APPLICABLE',
+}
+const AI_RECUR_MATCH = {
+  RECURRENCE: ['RECURRENCE', 'SPREAD_RECURRENCE'],
+  PRE_ACTION_PRODUCT: ['PRE_ACTION_PRODUCT'],
+  NOT_APPLICABLE: ['NEW'],
+  PENDING_CAUSE_REVIEW: [],
+}
+
 function listRows(query = {}) {
   const quality = role() === 'QUALITY'
   if (!quality && (query.severity || query.recurrence || /severity/.test(query.sort || ''))) throw new MockError(400, '입력값을 확인해 주세요.')
+  const rDecisions = recurDb().decisions || {}
   const rows = Object.values(db.claims).map((c) => {
     const a = analysisView(c.rma_id)
+    const decided = rDecisions[c.rma_id]?.decision
     return {
       rma_id: c.rma_id, opened_at: c.opened_at, customer_name: c.customer_name, reported_part_no: c.reported_part_no,
       detection_stage: c.detection_stage, major_name: c.symptom?.major_name || null, minor_name: c.symptom?.minor_name || null,
@@ -387,7 +402,7 @@ function listRows(query = {}) {
       claimed_defect_qty: c.claimed_defect_qty ?? c.items?.[0]?.claimed_defect_qty ?? 0,
       severity: c.triage?.severity ?? null, analysis_level: c.triage?.analysis_level || null, cs_status: c.cs_status,
       qa_status: c.qa_status, intake_state: c.intake_state, analysis_state: a.analysis_state, approval_status: approvalOf(c.rma_id),
-      recurrence_verdict: a.result?.recurrence_check?.status || null,
+      recurrence_verdict: (decided && RECUR_DECISION_TO_VERDICT[decided]) || a.result?.recurrence_check?.status || null,
     }
   })
   const day = (t) => String(t).slice(0, 10)
@@ -570,14 +585,21 @@ function recurDecide(id, body) {
   need('QUALITY')
   claimOf(id)
   if (!['APPROVED', 'CONFIRMED'].includes(approvalOf(id))) throw new MockError(409, '원인 승인·확인 뒤에 재발 여부를 확정할 수 있습니다.')
+  const aiStatus = analysisView(id).result?.recurrence_check?.status
+  if (!aiStatus) throw new MockError(409, 'AI 분석 결과가 없어 재발 여부를 확정할 수 없습니다.')
   const d = recurDb()
   if (d.decisions[id]) throw new MockError(409, '이미 재발 여부를 확정한 건입니다.')
   if (!['RECURRENCE', 'SPREAD_RECURRENCE', 'PRE_ACTION_PRODUCT', 'NEW'].includes(body.decision)) throw new MockError(400, '입력값을 확인해 주세요.')
+  const allowed = AI_RECUR_MATCH[aiStatus] || []
+  const reason = String(body.reason || '').trim()
+  if (!allowed.includes(body.decision) && !reason) {
+    throw new MockError(400, 'AI 판정과 다른 값을 확정할 때는 사유를 입력해 주세요.')
+  }
   const user = JSON.parse(localStorage.getItem('rma.user') || '{}')
   d.decisions[id] = {
     rma_id: id,
     decision: body.decision,
-    reason: body.reason || null,
+    reason: reason || null,
     decided_by: user.name || '품질관리자',
     decided_at: stamp(),
   }

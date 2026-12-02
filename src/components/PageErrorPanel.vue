@@ -18,6 +18,9 @@ const offline = computed(() => [0, 502, 504].includes(pageError.status))
     <p class="max-w-md text-sm text-muted-foreground">
       {{ offline ? '서버가 재시작 중이거나 네트워크가 끊겼을 수 있습니다. 잠시 후 다시 시도하세요' : pageError.message }}
     </p>
+    <p v-if="pageError.requestId" class="text-xs text-muted-foreground">
+      문의할 때 요청 ID를 알려주세요: <span class="select-all font-mono">{{ pageError.requestId }}</span>
+    </p>
     <Button class="mt-2" @click="clearPageError(true)"><RefreshCw class="size-4" />다시 시도</Button>
   </div>
 </template>

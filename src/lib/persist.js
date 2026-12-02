@@ -31,12 +31,13 @@ export function persistedRef(key, initial) {
 }
 
 // URL 쿼리로 들고 있는 필터: 경로별로 기억할 쿼리 (제외 키는 저장하지 않는다)
+// 기간(from·to)은 저장하지 않아 누구나 항상 오늘 기준 기본 기간(대시보드 최근 30일)으로 열리게 한다.
 const STICKY = {
-  '/quality/dashboard': { exclude: [] }, // 기간(from·to)
-  '/cs/dashboard': { exclude: [] },
-  '/rmas': { exclude: ['open', 'page'] },
-  '/quality/patterns': { exclude: ['patternId'] },
-  '/quality/recurrence': { exclude: ['recurId'] },
+  '/quality/dashboard': { exclude: ['from', 'to'] },
+  '/cs/dashboard': { exclude: ['from', 'to'] },
+  '/rmas': { exclude: ['open', 'page', 'from', 'to'] },
+  '/quality/patterns': { exclude: ['patternId', 'from', 'to'] },
+  '/quality/recurrence': { exclude: ['recurId', 'from', 'to'] },
 }
 
 function pick(path, query) {
@@ -52,7 +53,9 @@ function pick(path, query) {
 export function restoreQuery(to, from) {
   if (!STICKY[to.path] || Object.keys(to.query).length || from?.path === to.path) return null
   const saved = read('route:' + to.path)
-  return saved && Object.keys(saved).length ? { path: to.path, query: saved, hash: to.hash, replace: true } : null
+  if (!saved) return null
+  const cleaned = pick(to.path, saved)
+  return Object.keys(cleaned).length ? { path: to.path, query: cleaned, hash: to.hash, replace: true } : null
 }
 
 export function saveQuery(to) {

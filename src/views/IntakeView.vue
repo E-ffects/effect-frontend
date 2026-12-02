@@ -44,11 +44,7 @@ onMounted(async () => {
   }
 })
 
-const today = computed(() => {
-  const now = localToday()
-  const refDate = meta.value?.reference_date
-  return refDate && refDate > now ? refDate : now
-})
+const today = computed(() => localToday())
 const customerOptions = computed(() => (meta.value?.customers || []).map((c) => ({ value: c.customer_id, label: c.customer_name })))
 const productOptions = computed(() => (meta.value?.products || []).map((p) => ({ value: p.part_no, label: `${p.part_no} (${p.spec_id})` })))
 const stageOptions = computed(() => (meta.value?.detection_stages || []).map((s) => ({ value: s.code, label: s.label })))

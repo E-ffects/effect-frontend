@@ -70,8 +70,11 @@ async function submit(decision, reasonText) {
   try {
     const body = reasonText ? { decision, reason: reasonText } : { decision }
     const res = await api(`/rmas/${props.rmaId}/recurrence`, { method: 'POST', body })
+    const matched =
+      CHOICES.find((c) => c.value === res?.decision || c.label === res?.decision) ||
+      CHOICES.find((c) => c.value === decision)
     done.value = {
-      label: CHOICES.find((c) => c.value === (res?.decision || decision))?.label,
+      label: matched?.label || res?.decision || decision,
       by: res?.decided_by,
       reason: res?.reason || reasonText || '',
     }
@@ -116,15 +119,19 @@ const pendingLabel = computed(() => CHOICES.find((c) => c.value === pending.valu
         </Button>
       </div>
       <form v-if="pending" class="mt-3 rounded-lg border bg-muted/40 p-3" @submit.prevent="confirmWithReason">
-        <label class="block text-xs font-semibold text-[#3b404a]" for="recur-reason">
-          AI 판정({{ aiLabel }})과 다르게 ‘{{ pendingLabel }}’로 확정하는 사유 <span class="text-sk-orange">*</span>
-        </label>
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-xs font-semibold text-[#3b404a]" for="recur-reason">
+            AI 판정({{ aiLabel }})과 다르게 ‘{{ pendingLabel }}’로 확정하는 사유 <span class="text-sk-orange">*</span>
+          </label>
+          <span class="shrink-0 text-[11px] text-muted-foreground tabular">{{ reason.length }}/500</span>
+        </div>
         <div class="mt-1.5 flex flex-col gap-2 sm:flex-row">
           <input
             id="recur-reason"
             ref="reasonEl"
             v-model="reason"
             type="text"
+            maxlength="500"
             placeholder="예: 현장 확인 결과 대책 적용 전 생산된 Lot으로 확인됨"
             class="h-9 min-w-0 flex-1 rounded-md border bg-card px-2.5 text-sm placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />

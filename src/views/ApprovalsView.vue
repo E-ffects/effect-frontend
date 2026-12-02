@@ -26,12 +26,20 @@ const tab = ref('L3')
 const cur = computed(() => TABS.find((t) => t.k === tab.value))
 const data = ref(null)
 
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const notFuture = (iso) => !iso || String(iso).slice(0, 10) <= localToday()
+
 async function load() {
   data.value = null
   try {
-    data.value = cur.value.triage
+    const res = cur.value.triage
       ? await api('/triage-reviews', { query: { page: 1, size: 30 } })
       : await api('/approvals', { query: { ...cur.value.query, page: 1, size: 30 } })
+    const items = (res.items || []).filter((it) => notFuture(cur.value.triage ? it.opened_at : it.requested_at))
+    data.value = { ...res, items }
   } catch (e) {
     reportLoadError(e)
     data.value = { items: [], total: 0 }

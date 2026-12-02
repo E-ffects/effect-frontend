@@ -36,7 +36,16 @@ const sharedText = (it) => {
   return s.type === 'EQUIPMENT' ? `${s.process_name} ${s.equipment_id} · ${s.gap_hours}h 차` : `자재 ${s.material_lot_id}`
 }
 
-const existingIssue = computed(() => r.value.existing_issue || null)
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const existingIssue = computed(() => {
+  const ex = r.value.existing_issue || null
+  if (!ex) return null
+  if (ex.decided_at && String(ex.decided_at).slice(0, 10) > localToday()) return null
+  return ex
+})
 const incident = computed(() => r.value.incident || null)
 const qaVerdict = computed(() => r.value.qa_review?.verdict || null)
 const causeComparison = computed(() => r.value.cause_comparison || null)

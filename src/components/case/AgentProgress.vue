@@ -374,7 +374,10 @@ const evidenceMetrics = computed(() => {
     </div>
 
     <div class="fold" :data-open="open">
-      <div class="grid grid-cols-1 gap-6 pt-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+      <div
+        :class="trace.length ? 'xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]' : ''"
+        class="grid grid-cols-1 gap-6 pt-1"
+      >
         <!-- 좌측: 7단계 실행 타임라인 -->
         <ol id="agent-steps" class="min-w-0" aria-label="에이전트 진행 단계">
           <li v-for="(s, i) in steps" :key="s.id" class="relative flex gap-3 pt-3">
@@ -524,8 +527,8 @@ const evidenceMetrics = computed(() => {
           </li>
         </ol>
 
-        <!-- 우측: 에이전트 협업 맵 + 단계별 처리 시간 워터폴 + 탐색 근거 요약 -->
-        <aside class="flex min-w-0 flex-col gap-4 border-t border-[#eef0f3] pt-4 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-2">
+        <!-- 우측: 에이전트 협업 맵 + 단계별 처리 시간 워터폴 + 탐색 근거 요약 (trace가 없는 CS 권한에서는 숨김) -->
+        <aside v-if="trace.length" class="flex min-w-0 flex-col gap-4 border-t border-[#eef0f3] pt-4 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-2">
           <AgentCollabMap v-if="allMessages.length" :messages="allMessages" :orchestration="orchestration" />
           <div>
             <div class="mb-2.5 flex items-center justify-between">

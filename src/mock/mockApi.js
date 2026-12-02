@@ -572,9 +572,15 @@ function recurDecide(id, body) {
   if (!['APPROVED', 'CONFIRMED'].includes(approvalOf(id))) throw new MockError(409, '원인 승인·확인 뒤에 재발 여부를 확정할 수 있습니다.')
   const d = recurDb()
   if (d.decisions[id]) throw new MockError(409, '이미 재발 여부를 확정한 건입니다.')
-  if (!['RECURRENCE', 'SPREAD_RECURRENCE', 'NEW'].includes(body.decision)) throw new MockError(400, '입력값을 확인해 주세요.')
+  if (!['RECURRENCE', 'SPREAD_RECURRENCE', 'PRE_ACTION_PRODUCT', 'NEW'].includes(body.decision)) throw new MockError(400, '입력값을 확인해 주세요.')
   const user = JSON.parse(localStorage.getItem('rma.user') || '{}')
-  d.decisions[id] = { rma_id: id, decision: body.decision, decided_by: user.name || '품질관리자', decided_at: stamp() }
+  d.decisions[id] = {
+    rma_id: id,
+    decision: body.decision,
+    reason: body.reason || null,
+    decided_by: user.name || '품질관리자',
+    decided_at: stamp(),
+  }
   save()
   return d.decisions[id]
 }

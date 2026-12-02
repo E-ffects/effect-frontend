@@ -14,11 +14,12 @@ const props = defineProps({
 })
 
 const N = computed(() => props.steps.length)
+const isTerminal = (status) => status === 'done' || status === 'skipped' || status === 'failed'
 const cur = computed(() => {
-  const i = props.steps.findIndex((s) => s.status !== 'done')
+  const i = props.steps.findIndex((s) => !isTerminal(s.status))
   return i < 0 ? N.value - 1 : i
 })
-const allDone = computed(() => props.steps.every((s) => s.status === 'done'))
+const allDone = computed(() => props.steps.every((s) => isTerminal(s.status)))
 
 const bar = ref()
 const dots = []
@@ -44,6 +45,23 @@ const comp = {
     sp.forEach((s, k) => {
       const d = dots[k]
       if (!d) return
+      const st = props.steps[k]?.status
+      if (st === 'skipped') {
+        d.style.background = '#f8f9fa'
+        d.style.color = '#9aa0aa'
+        nums[k].style.opacity = '0.7'
+        paths[k].style.strokeDashoffset = '22'
+        d.style.transform = 'scale(1)'
+        return
+      }
+      if (st === 'failed') {
+        d.style.background = '#d97706'
+        d.style.color = '#fff'
+        nums[k].style.opacity = '0'
+        paths[k].style.strokeDashoffset = '22'
+        d.style.transform = 'scale(1)'
+        return
+      }
       const f = clamp(s.f.x, 0, 1)
       const o = clamp(s.on.x, 0, 1)
       d.style.background =
@@ -118,14 +136,25 @@ const pos = (k) => `${(k / (N.value - 1)) * 100}%`
     <div class="relative h-8">
       <span class="absolute inset-x-0 top-[14px] h-1 rounded-full bg-[#e6e8ec]" />
       <span ref="bar" class="absolute left-0 top-[14px] h-1 rounded-full bg-[#1f9d6b] will-change-[width]" />
+      <!-- 병렬 구간 연결 표시 (2·3단계) -->
+      <span
+        v-if="steps[1]?.parallel && steps[2]?.parallel"
+        :style="{ left: pos(1), width: `calc(${pos(2)} - ${pos(1)})` }"
+        class="pointer-events-none absolute -top-2.5 flex items-center justify-center"
+        aria-hidden="true"
+      >
+        <span class="rounded-full border border-blue-200 bg-blue-50 px-1.5 py-0 text-[9.5px] font-semibold leading-[14px] text-blue-700">병렬</span>
+      </span>
       <span
         v-for="(s, k) in steps"
         :key="s.id"
         :ref="(el) => (dots[k] = el)"
         :style="{ left: pos(k) }"
+        :class="s.status === 'skipped' ? 'border border-dashed border-[#cfd3da]' : ''"
         class="absolute top-0 -ml-4 grid size-8 place-items-center rounded-full bg-[#eff1f4] text-[13px] font-bold text-[#8b919c] will-change-transform"
       >
         <b :ref="(el) => (nums[k] = el)" class="absolute tabular">{{ k + 1 }}</b>
+        <span v-if="s.status === 'failed'" class="absolute text-[14px] font-extrabold leading-none" aria-label="실패">!</span>
         <svg viewBox="0 0 24 24" class="absolute size-4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path :ref="(el) => (paths[k] = el)" d="M5 12.5l4.5 4.5L19 7.5" style="stroke-dasharray: 22; stroke-dashoffset: 22" />
         </svg>
@@ -137,17 +166,33 @@ const pos = (k) => `${(k / (N.value - 1)) * 100}%`
       </span>
     </div>
     <!-- 이름 · 하는 일 · 걸린 시간 -->
-    <div class="relative mt-2.5 h-[52px]">
+    <div class="relative mt-2.5 h-[56px]">
       <div
         v-for="(s, k) in steps"
         :key="s.id"
         :style="{ left: pos(k) }"
+        :class="s.status === 'skipped' ? 'opacity-55' : ''"
         class="absolute top-0 w-[120px] -translate-x-1/2 text-center"
       >
-        <p :class="s.status === 'pending' ? 'text-[#9aa0aa]' : 'text-[#111]'" class="truncate text-[13px] font-bold transition-colors duration-300">{{ s.name }}</p>
+        <p
+          :class="
+            s.status === 'skipped'
+              ? 'text-[#9aa0aa] line-through'
+              : s.status === 'failed'
+                ? 'text-amber-700'
+                : s.status === 'pending'
+                  ? 'text-[#9aa0aa]'
+                  : 'text-[#111]'
+          "
+          class="truncate text-[13px] font-bold transition-colors duration-300"
+        >
+          {{ s.name }}
+        </p>
         <p class="truncate text-[12px] text-[#8b919c]">{{ s.desc }}</p>
         <p class="h-4 text-[11px] text-[#9aa0aa] tabular">
-          <Transition enter-from-class="opacity-0" enter-active-class="transition-opacity duration-200 ease-[var(--ease-out)]">
+          <span v-if="s.status === 'skipped'" class="font-semibold text-[#8b919c]">생략</span>
+          <span v-else-if="s.status === 'failed'" class="font-semibold text-amber-700">실패·기본값</span>
+          <Transition v-else enter-from-class="opacity-0" enter-active-class="transition-opacity duration-200 ease-[var(--ease-out)]">
             <span v-if="s.time">{{ s.time }}</span>
           </Transition>
         </p>

@@ -199,9 +199,10 @@ const csResult = computed(() => analysis.value?.result)
 
     <!-- 에이전트 진행 -->
     <section class="mb-4 rounded-[14px] border bg-card px-5 py-4">
-      <div class="mb-3 flex items-center gap-2">
+      <div class="mb-3 flex flex-wrap items-center gap-2">
         <h2 class="text-[15px] font-bold">에이전트 진행</h2>
         <Badge :tone="pick(ANALYSIS_STATE, analysis?.analysis_state).tone">{{ pick(ANALYSIS_STATE, analysis?.analysis_state).label }}</Badge>
+        <Badge v-if="quality && analysis?.model_versions?.prompt" tone="outline" class="tabular">{{ analysis.model_versions.prompt }}</Badge>
         <span v-if="analysis?.as_of" class="ml-auto text-xs text-muted-foreground tabular">기준 시각 {{ analysis.as_of.slice(0, 16).replace('T', ' ') }}</span>
       </div>
       <AgentProgress v-if="analysis?.analysis_state !== 'NOT_REQUESTED'" :analysis="analysis" />
@@ -217,7 +218,11 @@ const csResult = computed(() => analysis.value?.result)
         <p class="text-sm text-muted-foreground">이 건은 아직 에이전트 분석을 하지 않았습니다.<template v-if="!quality"> 품질관리자가 분석을 실행하면 결과가 보입니다.</template></p>
         <SubmitButton v-if="quality && rma.triage" size="sm" :action="requestAnalysis" success-label="분석 시작" @done="refresh"><RefreshCw class="size-3.5" />에이전트 분석 실행</SubmitButton>
       </div>
-      <p v-if="analysis?.analysis_state === 'PARTIAL'" class="mt-3 flex items-center gap-1.5 text-xs text-[#a8711a]"><AlertTriangle class="size-3.5" />문장 생성이 일부 빠졌습니다. 원인 순위와 근거는 정상입니다.</p>
+      <p v-if="analysis?.analysis_state === 'PARTIAL'" class="mt-3 flex items-center gap-1.5 text-xs text-[#a8711a]">
+        <AlertTriangle class="size-3.5 shrink-0" />
+        <template v-if="analysis?.warnings?.includes('AGENT_FAILED')">일부 에이전트 단계가 실패해 기본값으로 진행했습니다. 실패 단계는 아래 진행 기록에서 확인하세요.</template>
+        <template v-else>문장 생성이 일부 빠졌습니다. 원인 순위와 근거는 정상입니다.</template>
+      </p>
       <div v-if="analysis?.analysis_state === 'FAILED'" class="mt-3 flex flex-wrap items-center gap-3 text-xs text-destructive">
         <span>분석에 실패했습니다: {{ analysis.error?.detail || '잠시 후 다시 시도하세요' }}</span>
         <Button v-if="quality" size="xs" variant="outline" :loading="reanalyzing" @click="reanalyze"><RefreshCw class="size-3" />다시 분석</Button>

@@ -1,9 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ChevronDown, RotateCcw } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { ChevronDown, ChevronRight, RefreshCw, RotateCcw } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
-import { AGENT_MSG_TYPE, AGENT_NAME, AGENT_STEPS, pick } from '@/lib/caseLabels'
+import { AGENT_MSG_TYPE, AGENT_NAME, AGENT_STEPS, ROUTE_TONE, pick } from '@/lib/caseLabels'
 import AgentStepper from './AgentStepper.vue'
+import AgentCollabMap from './AgentCollabMap.vue'
 
 const agentLabel = (code) => AGENT_NAME[code] || code || '—'
 
@@ -29,6 +30,7 @@ const markSeen = (id) => {
 const state = computed(() => props.analysis?.analysis_state || 'NOT_REQUESTED')
 const analysisId = computed(() => props.analysis?.analysis_id || null)
 const trace = computed(() => props.analysis?.trace || [])
+const orchestration = computed(() => props.analysis?.result?.orchestration || null)
 const isDone = computed(() => ['SUCCEEDED', 'PARTIAL'].includes(state.value))
 const doneCount = computed(() => {
   if (isDone.value) return N
@@ -104,23 +106,124 @@ onBeforeUnmount(() => {
   logTimers.forEach(clearTimeout)
 })
 
+// 생략된 단계 판별 (재질의 경로에서 6단계 MANUFACTURING:개선안 등 생략)
+const skippedSlots = computed(() => {
+  const skipped = orchestration.value?.skipped || []
+  const set = new Set()
+  if (skipped.some((s) => /MANUFACTURING|개선안/.test(String(s)))) set.add(5)
+  else if (isDone.value && trace.value.length === 6 && trace.value[5]?.agent === 'CS') set.add(5)
+  return set
+})
+
+// 병렬 실행 단계 (orchestration.parallel: [["QA", "MANUFACTURING"]] -> 2·3단계)
+const parallelSlots = computed(() => {
+  const pairs = orchestration.value?.parallel || []
+  const flat = new Set(pairs.flat())
+  const set = new Set()
+  if (flat.has('QA') && flat.has('MANUFACTURING')) {
+    set.add(1)
+    set.add(2)
+  }
+  return set
+})
+
+// trace 항목을 7개 슬롯에 정확히 매핑 (생략된 6단계가 있어도 7단계 CS가 밀리지 않게)
+const traceBySlot = computed(() => {
+  const map = new Array(N).fill(null)
+  let ti = 0
+  for (let slot = 0; slot < N; slot++) {
+    if (skippedSlots.value.has(slot)) continue
+    if (ti < trace.value.length) {
+      map[slot] = trace.value[ti]
+      ti += 1
+    }
+  }
+  return map
+})
+
+// 전체 메시지 수집 및 요청 ID -> 답장 ID 목록 매핑 (응답 관계 표시용)
+const allMessages = computed(() => {
+  const out = []
+  for (const t of trace.value) {
+    if (Array.isArray(t?.messages)) out.push(...t.messages)
+  }
+  return out
+})
+
+const replyMap = computed(() => {
+  const map = {}
+  for (const m of allMessages.value) {
+    if (m?.reply_to != null && m?.id != null) {
+      if (!map[m.reply_to]) map[m.reply_to] = []
+      map[m.reply_to].push(m.id)
+    }
+  }
+  return map
+})
+
+// 메시지 data 펼침 상태
+const expandedMsgs = reactive({})
+const msgKey = (prefix, m, idx) => `${prefix}-${m?.id ?? idx}`
+function toggleMsg(key) {
+  expandedMsgs[key] = !expandedMsgs[key]
+}
+const hasData = (m) => m?.data && typeof m.data === 'object' && Object.keys(m.data).length > 0
+
+const DATA_KEY_LABELS = {
+  investigation: '조사 유형',
+  causes: '조사 대상 원인',
+  neighbor_returns: '후보별 인접 반품',
+  incident_status: '사건 판단',
+  top_changed: '1순위 변경',
+  ranking: '변경 순위',
+  verdict: 'QA 판정',
+  reply_mode: '회신 방향',
+  route: '분석 경로',
+  skip: '생략 단계',
+}
+function formatDataValue(v) {
+  if (v == null) return '—'
+  if (typeof v === 'boolean') return v ? '예' : '아니오'
+  if (Array.isArray(v)) {
+    if (!v.length) return '없음'
+    return v.map((x) => (typeof x === 'object' ? Object.entries(x).map(([k, val]) => `${k}: ${val}`).join(', ') : String(x))).join(' · ')
+  }
+  if (typeof v === 'object') {
+    return Object.entries(v)
+      .map(([k, val]) => `${k}: ${typeof val === 'object' ? JSON.stringify(val) : val}`)
+      .join(' · ')
+  }
+  return String(v)
+}
+function dataEntries(data) {
+  return Object.entries(data || {}).map(([k, v]) => ({
+    key: DATA_KEY_LABELS[k] || k,
+    value: formatDataValue(v),
+  }))
+}
+
 const stepsAt = (count) =>
   AGENT_STEPS.map((s, i) => {
+    const t = traceBySlot.value[i]
+    const isSkipped = skippedSlots.value.has(i)
     let status = 'pending'
-    if (i < count) status = 'done'
+    if (isSkipped && (i < count || isDone.value)) status = 'skipped'
+    else if (i < count) status = t?.failed ? 'failed' : 'done'
     else if (i === count) {
       if (count < doneCount.value || state.value === 'RUNNING') status = 'running'
       else if (state.value === 'FAILED') status = 'error'
     }
-    const t = trace.value[i]
     return {
       id: i,
       name: s.label,
       desc: s.desc,
       label: `${s.label} · ${s.desc}`,
       status,
+      parallel: parallelSlots.value.has(i),
+      failed: Boolean(t?.failed),
       action: t?.action,
       traceMs: t?.elapsed_ms,
+      substeps: Array.isArray(t?.substeps) ? t.substeps : [],
       messages: Array.isArray(t?.messages) ? t.messages : [],
     }
   })
@@ -131,7 +234,7 @@ const failed = computed(() => steps.value.find((s) => s.status === 'error'))
 const finished = computed(() => isDone.value && logShown.value === N)
 
 const fmtMs = (ms) => (ms < 1000 ? `${ms}ms` : ms < 10_000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms / 1000)}s`)
-const stepTime = (s) => (s.status === 'done' && s.traceMs != null ? fmtMs(s.traceMs) : null)
+const stepTime = (s) => ((s.status === 'done' || s.status === 'failed') && s.traceMs != null ? fmtMs(s.traceMs) : null)
 const totalMs = computed(() => (trace.value.length ? trace.value.reduce((a, t) => a + (t.elapsed_ms || 0), 0) : null))
 
 const title = computed(() => {
@@ -153,6 +256,8 @@ const LABEL_CLS = {
   pending: 'text-[#9aa0aa]',
   running: 'text-[#111] font-semibold',
   done: 'text-[#5f6673]',
+  skipped: 'text-[#9aa0aa] line-through',
+  failed: 'text-amber-700 font-semibold',
   error: 'text-destructive font-semibold',
 }
 
@@ -217,7 +322,26 @@ const evidenceMetrics = computed(() => {
 </script>
 
 <template>
-  <!-- 위: 7개 에이전트 가로 진행 막대(요약, 늘 보임) / 아래: 좌 타임라인 + 우 처리시간·근거 요약 -->
+  <!-- 흐름 요약 줄 (result.orchestration) -->
+  <div
+    v-if="orchestration"
+    aria-label="에이전트 실행 흐름 요약"
+    class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border border-[#e6e8ec] bg-[#fafbfc] px-3.5 py-2 text-xs"
+  >
+    <Badge :tone="ROUTE_TONE[orchestration.route] || 'blue'">{{ orchestration.label || orchestration.route }}</Badge>
+    <span v-if="orchestration.reason" class="min-w-0 text-[#3b404a]">{{ orchestration.reason }}</span>
+    <span class="ml-auto flex flex-wrap items-center gap-1.5 tabular">
+      <Badge v-if="orchestration.requests != null" :tone="orchestration.answered >= orchestration.requests ? 'green' : 'yellow'">
+        요청·응답 {{ orchestration.answered ?? 0 }}/{{ orchestration.requests }}
+      </Badge>
+      <Badge :tone="orchestration.loop?.ran ? 'purple' : 'gray'">
+        {{ orchestration.loop?.ran ? `재검토 루프${orchestration.loop?.note ? ` · ${orchestration.loop.note}` : ''}` : '재검토 없음' }}
+      </Badge>
+      <Badge v-if="orchestration.failed?.length" tone="orange">실패 {{ orchestration.failed.length }}단계</Badge>
+    </span>
+  </div>
+
+  <!-- 위: 7개 에이전트 가로 진행 막대(요약, 늘 보임) / 아래: 좌 타임라인 + 우 협업 맵·처리시간·근거 요약 -->
   <AgentStepper :steps="barSteps.map((s) => ({ ...s, time: stepTime(s) }))" :running="barSteps.some((s) => s.status === 'running')" :live="!instant" />
   <div class="mt-3 w-full border-t border-[#eef0f3] pt-3">
     <div class="flex items-center gap-2">
@@ -271,6 +395,7 @@ const evidenceMetrics = computed(() => {
               >
                 <span :key="s.status" class="absolute inset-0 flex items-center justify-center">
                   <span v-if="s.status === 'pending'" class="size-1.5 rounded-full bg-[#cfd3da]" />
+                  <span v-else-if="s.status === 'skipped'" class="size-2.5 rounded-full border border-dashed border-[#b8bec8]" />
                   <svg v-else-if="s.status === 'running'" aria-hidden="true" class="size-3.5 animate-spin [animation-duration:0.8s]" fill="none" viewBox="0 0 16 16">
                     <circle cx="8" cy="8" r="6.25" stroke="#e6e8ec" stroke-width="1.5" />
                     <path d="M8 1.75a6.25 6.25 0 0 1 6.25 6.25" stroke="var(--color-primary)" stroke-linecap="round" stroke-width="1.5" />
@@ -278,6 +403,7 @@ const evidenceMetrics = computed(() => {
                   <svg v-else-if="s.status === 'done'" aria-hidden="true" class="size-3.5 text-emerald-600" fill="none" viewBox="0 0 16 16">
                     <path class="draw-check" pathLength="1" d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" />
                   </svg>
+                  <span v-else-if="s.status === 'failed'" class="grid size-3.5 place-items-center rounded-full bg-amber-500 text-[10px] font-extrabold text-white" aria-label="실패">!</span>
                   <svg v-else aria-hidden="true" class="size-3.5 text-destructive" fill="none" viewBox="0 0 16 16">
                     <path d="M4.5 4.5l7 7m0-7-7 7" stroke="currentColor" stroke-linecap="round" stroke-width="1.75" />
                   </svg>
@@ -285,8 +411,8 @@ const evidenceMetrics = computed(() => {
               </Transition>
             </span>
 
-            <div class="-mt-0.5 min-w-0 flex-1">
-              <div class="flex items-baseline gap-2">
+            <div class="-mt-0.5 min-w-0 flex-1" :class="s.status === 'skipped' ? 'opacity-60' : ''">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <p :class="LABEL_CLS[s.status]" class="min-w-0 truncate text-sm transition-colors duration-200">
                   <template v-if="s.status === 'running'">
                     <span class="sr-only">{{ s.label }}</span>
@@ -294,14 +420,48 @@ const evidenceMetrics = computed(() => {
                   </template>
                   <template v-else>{{ s.label }}</template>
                 </p>
+                <Badge v-if="s.parallel" tone="blue" class="!px-1.5 !py-0 !text-[10px]">병렬</Badge>
+                <Badge v-if="s.status === 'skipped'" tone="gray" class="!px-1.5 !py-0 !text-[10px]">생략</Badge>
+                <Badge v-if="s.status === 'failed'" tone="orange" class="!px-1.5 !py-0 !text-[10px]">실패, 기본값으로 진행</Badge>
                 <Transition enter-from-class="opacity-0" enter-active-class="transition-opacity duration-200 ease-[var(--ease-out)]">
                   <span v-if="stepTime(s)" class="ml-auto shrink-0 text-xs text-[#9aa0aa] tabular">{{ stepTime(s) }}</span>
                 </Transition>
               </div>
-              <!-- 완료된 단계: trace의 실제 작업 기록 + 에이전트 간 대화(trace[].messages) -->
+              <p v-if="s.status === 'skipped'" class="mt-0.5 text-[12px] text-[#8b919c]">경로 정책에 따라 이 단계를 건너뛰었습니다.</p>
+              <!-- 완료/실패 단계: trace의 실제 작업 기록 + 재검토 루프(substeps) + 에이전트 간 대화(trace[].messages) -->
               <Transition enter-from-class="opacity-0 -translate-y-2" enter-active-class="transition-[opacity,translate] duration-[280ms] ease-[var(--ease-out)]">
-                <div v-if="s.status === 'done' && (s.action || s.messages.length)" class="mt-0.5">
-                  <p v-if="s.action" class="truncate text-[12px] leading-[18px] text-[#8b919c]" :title="s.action">{{ s.action }}</p>
+                <div v-if="(s.status === 'done' || s.status === 'failed') && (s.action || s.substeps.length || s.messages.length)" class="mt-0.5">
+                  <p v-if="s.action" class="text-[12px] leading-[18px] text-[#8b919c]">{{ s.action }}</p>
+
+                  <!-- 재검토 루프 묶기 (5단계 QA substeps) -->
+                  <div v-if="s.substeps.length" class="mt-2 rounded-xl border border-violet-200/80 bg-violet-50/40 p-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <RefreshCw class="size-3.5 text-violet-700" aria-hidden="true" />
+                      <b class="text-xs font-bold text-violet-900">재검토 루프</b>
+                      <span class="text-[11px] font-medium text-violet-700">
+                        {{ s.substeps.map((sub) => agentLabel(sub.agent)).join(' → ') }}
+                      </span>
+                      <Badge v-if="orchestration?.loop?.note" tone="purple" class="ml-auto !px-1.5 !py-0 !text-[10.5px]">
+                        {{ orchestration.loop.note }}
+                      </Badge>
+                    </div>
+                    <p v-if="orchestration?.loop?.reason" class="mt-1 text-[11.5px] leading-relaxed text-[#4a505c]">
+                      사유: {{ orchestration.loop.reason }}
+                    </p>
+                    <ol class="mt-2 space-y-1.5 border-l-2 border-violet-200 pl-2.5">
+                      <li v-for="(sub, si) in s.substeps" :key="`${s.id}-sub-${si}`" class="text-[12px] leading-[18px]">
+                        <div class="flex flex-wrap items-baseline gap-1.5">
+                          <span class="font-bold text-violet-800 tabular">{{ si + 1 }}.</span>
+                          <span class="rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#2b303a] ring-1 ring-violet-200/80">{{ agentLabel(sub.agent) }}</span>
+                          <Badge v-if="sub.failed" tone="orange" class="!px-1.5 !py-0 !text-[10px]">실패, 기본값으로 진행</Badge>
+                          <span class="min-w-0 flex-1 text-[#3b404a]">{{ sub.action }}</span>
+                          <span v-if="sub.elapsed_ms != null" class="ml-auto shrink-0 text-[11px] text-[#8b919c] tabular">{{ fmtMs(sub.elapsed_ms) }}</span>
+                        </div>
+                      </li>
+                    </ol>
+                  </div>
+
+                  <!-- 에이전트 간 대화 목록 (응답 관계 + data 상세 펼치기) -->
                   <ul
                     v-if="s.messages.length"
                     aria-label="에이전트 대화"
@@ -309,16 +469,53 @@ const evidenceMetrics = computed(() => {
                   >
                     <li
                       v-for="(m, mi) in s.messages"
-                      :key="`${s.id}-${mi}`"
-                      class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[12px] leading-[18px]"
+                      :key="msgKey(s.id, m, mi)"
+                      class="rounded-lg text-[12px] leading-[18px]"
+                      :class="hasData(m) ? 'bg-[#fafbfc] px-2 py-1.5 ring-1 ring-[#eef0f3]' : ''"
                     >
-                      <span class="inline-flex shrink-0 items-center rounded bg-[#f1f3f5] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#3b404a]">
-                        {{ agentLabel(m.from) }} → {{ agentLabel(m.to) }}
-                      </span>
-                      <Badge v-if="m.type" :tone="pick(AGENT_MSG_TYPE, m.type).tone" class="shrink-0 !px-1.5 !py-0 !text-[10px]">
-                        {{ pick(AGENT_MSG_TYPE, m.type).label }}
-                      </Badge>
-                      <span class="min-w-0 flex-1 text-[#4a505c]">{{ m.content }}</span>
+                      <div
+                        class="flex flex-wrap items-baseline gap-x-1.5 gap-y-1"
+                        :class="hasData(m) ? 'cursor-pointer select-none' : ''"
+                        @click="hasData(m) && toggleMsg(msgKey(s.id, m, mi))"
+                      >
+                        <span v-if="m.id != null" class="text-[11px] font-bold text-[#6b717d] tabular">#{{ m.id }}</span>
+                        <span class="inline-flex shrink-0 items-center rounded bg-[#f1f3f5] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#3b404a]">
+                          {{ agentLabel(m.from) }} → {{ agentLabel(m.to) }}
+                        </span>
+                        <Badge v-if="m.type" :tone="pick(AGENT_MSG_TYPE, m.type).tone" class="shrink-0 !px-1.5 !py-0 !text-[10px]">
+                          {{ pick(AGENT_MSG_TYPE, m.type).label }}
+                        </Badge>
+                        <span v-if="m.reply_to != null" class="text-[11px] font-semibold text-violet-700 tabular">
+                          ↳ #{{ m.reply_to }}에 대한 답
+                        </span>
+                        <template v-if="m.type === 'REQUEST' && m.id != null">
+                          <Badge v-if="replyMap[m.id]?.length" tone="green" class="!px-1.5 !py-0 !text-[10px] tabular">
+                            응답: {{ replyMap[m.id].map((rid) => `#${rid}`).join(', ') }}
+                          </Badge>
+                          <Badge v-else tone="orange" class="!px-1.5 !py-0 !text-[10px]">응답 없음</Badge>
+                        </template>
+                        <span class="min-w-0 flex-1 text-[#4a505c]">{{ m.content }}</span>
+                        <span
+                          v-if="hasData(m)"
+                          class="ml-auto inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-[#5f6673]"
+                        >
+                          근거
+                          <ChevronRight
+                            :class="expandedMsgs[msgKey(s.id, m, mi)] ? 'rotate-90' : ''"
+                            class="size-3 transition-transform duration-150"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </div>
+                      <dl
+                        v-if="hasData(m) && expandedMsgs[msgKey(s.id, m, mi)]"
+                        class="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border border-[#e6e8ec] bg-white px-2.5 py-2 text-[11.5px]"
+                      >
+                        <template v-for="entry in dataEntries(m.data)" :key="entry.key">
+                          <dt class="font-semibold text-[#5f6673]">{{ entry.key }}</dt>
+                          <dd class="min-w-0 break-words text-[#2b303a] tabular">{{ entry.value }}</dd>
+                        </template>
+                      </dl>
                     </li>
                   </ul>
                 </div>
@@ -327,8 +524,9 @@ const evidenceMetrics = computed(() => {
           </li>
         </ol>
 
-        <!-- 우측: 단계별 처리 시간 워터폴 + 탐색 근거 요약 -->
-        <aside class="flex min-w-0 flex-col justify-between gap-4 border-t border-[#eef0f3] pt-4 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-2">
+        <!-- 우측: 에이전트 협업 맵 + 단계별 처리 시간 워터폴 + 탐색 근거 요약 -->
+        <aside class="flex min-w-0 flex-col gap-4 border-t border-[#eef0f3] pt-4 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-2">
+          <AgentCollabMap v-if="allMessages.length" :messages="allMessages" :orchestration="orchestration" />
           <div>
             <div class="mb-2.5 flex items-center justify-between">
               <p class="text-xs font-semibold text-[#5f6673]">단계별 처리 시간 분포</p>

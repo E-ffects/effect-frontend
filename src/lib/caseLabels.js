@@ -27,7 +27,7 @@ export const ANALYSIS_STATE = {
   QUEUED: { label: '대기', tone: 'gray' },
   RUNNING: { label: '분석 중', tone: 'blue' },
   SUCCEEDED: { label: '분석 완료', tone: 'green' },
-  PARTIAL: { label: '일부 완료', tone: 'yellow' },
+  PARTIAL: { label: '부분 완료', tone: 'yellow' },
   FAILED: { label: '분석 실패', tone: 'red' },
 }
 
@@ -112,6 +112,12 @@ export const REPLY_MODE = {
   INVESTIGATING: { label: '조사 중', tone: 'yellow' },
   SAMPLE_REQUEST: { label: '시료 요청', tone: 'orange' },
   REQUERY: { label: '재질의', tone: 'purple' },
+}
+
+export const ROUTE_TONE = {
+  STANDARD: 'blue',
+  EXISTING_LOT: 'purple',
+  REQUERY: 'orange',
 }
 
 export const pick = (map, key) => map[key] || { label: key || '—', tone: 'gray' }

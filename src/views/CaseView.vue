@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { AlertTriangle, Lock, RefreshCw } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
+import Dialog from '@/components/ui/Dialog.vue'
 import SubmitButton from '@/components/ui/SubmitButton.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import AgentProgress from '@/components/case/AgentProgress.vue'
@@ -99,6 +100,14 @@ async function refresh() {
 }
 
 const reanalyzing = ref(false)
+const reanalyzeConfirmOpen = ref(false)
+const causeDecided = computed(() => ['APPROVED', 'CONFIRMED'].includes(rma.value?.approval_status))
+const canReanalyze = computed(
+  () =>
+    quality.value &&
+    !causeDecided.value &&
+    (finished.value || running.value || rma.value?.approval_status === 'REJECTED' || analysis.value?.analysis_state === 'FAILED'),
+)
 // 기존 사례 분석 실행 버튼: 요청만 보내고(원으로 접혀 돈다), 완료 모습 뒤에 진행 상태를 불러온다
 async function requestAnalysis() {
   try {
@@ -109,10 +118,20 @@ async function requestAnalysis() {
     return false
   }
 }
+function onReanalyzeClick() {
+  if (running.value || reanalyzing.value) return
+  if (finished.value) {
+    reanalyzeConfirmOpen.value = true
+    return
+  }
+  reanalyze()
+}
 async function reanalyze() {
+  if (running.value || reanalyzing.value) return
   reanalyzing.value = true
   try {
     await api(`/rmas/${rmaId.value}/analysis`, { method: 'POST', body: { mode: 'B', top_k: 3 } })
+    reanalyzeConfirmOpen.value = false
     await refresh()
   } catch (e) {
     toast({ title: e.message, tone: 'red' })
@@ -166,7 +185,14 @@ const csResult = computed(() => analysis.value?.result)
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <Button v-if="quality && (rma.approval_status === 'REJECTED' || analysis?.analysis_state === 'FAILED')" variant="outline" size="sm" :loading="reanalyzing" @click="reanalyze"><RefreshCw class="size-3.5" />재분석</Button>
+        <Button
+          v-if="canReanalyze"
+          variant="outline"
+          size="sm"
+          :loading="reanalyzing"
+          :disabled="running || reanalyzing"
+          @click="onReanalyzeClick"
+        ><RefreshCw class="size-3.5" />다시 분석</Button>
         <Button variant="ghost" size="sm" @click="refresh"><RefreshCw class="size-3.5" />새로고침</Button>
       </div>
     </div>
@@ -253,5 +279,19 @@ const csResult = computed(() => analysis.value?.result)
         </template>
       </div>
     </div>
+
+    <Dialog
+      v-model:open="reanalyzeConfirmOpen"
+      title="다시 분석할까요?"
+      description="기존 결과가 새 결과로 바뀝니다. 새로 들어온 고객 회신·시험 결과나 업데이트된 에이전트 기준으로 다시 분석합니다."
+      width="max-w-md"
+    >
+      <template #footer>
+        <Button variant="outline" size="sm" :disabled="reanalyzing" @click="reanalyzeConfirmOpen = false">취소</Button>
+        <Button size="sm" :loading="reanalyzing" :disabled="running || reanalyzing" @click="reanalyze">
+          <RefreshCw class="size-3.5" />다시 분석
+        </Button>
+      </template>
+    </Dialog>
   </template>
 </template>

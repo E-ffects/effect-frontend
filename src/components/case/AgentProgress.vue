@@ -1,8 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ChevronDown, RotateCcw } from 'lucide-vue-next'
-import { AGENT_STEPS } from '@/lib/caseLabels'
+import Badge from '@/components/ui/Badge.vue'
+import { AGENT_MSG_TYPE, AGENT_NAME, AGENT_STEPS, pick } from '@/lib/caseLabels'
 import AgentStepper from './AgentStepper.vue'
+
+const agentLabel = (code) => AGENT_NAME[code] || code || '—'
 
 // 에이전트 7단계 진행 (AI 명세 trace 순서). Kokonut UI "AI Loading State"(Agent steps, MIT)를 Vue로 옮겼다.
 // 화면 진행(shown)은 실제 진행(doneCount)을 한 단계씩 따라간다: 실제 분석이 순식간에 끝나도
@@ -110,7 +113,16 @@ const stepsAt = (count) =>
       else if (state.value === 'FAILED') status = 'error'
     }
     const t = trace.value[i]
-    return { id: i, name: s.label, desc: s.desc, label: `${s.label} · ${s.desc}`, status, action: t?.action, traceMs: t?.elapsed_ms }
+    return {
+      id: i,
+      name: s.label,
+      desc: s.desc,
+      label: `${s.label} · ${s.desc}`,
+      status,
+      action: t?.action,
+      traceMs: t?.elapsed_ms,
+      messages: Array.isArray(t?.messages) ? t.messages : [],
+    }
   })
 const barSteps = computed(() => stepsAt(shown.value))
 const steps = computed(() => stepsAt(logShown.value)) // 아래 기록과 머리줄은 기록 기준
@@ -286,9 +298,30 @@ const evidenceMetrics = computed(() => {
                   <span v-if="stepTime(s)" class="ml-auto shrink-0 text-xs text-[#9aa0aa] tabular">{{ stepTime(s) }}</span>
                 </Transition>
               </div>
-              <!-- 완료된 단계: trace의 실제 작업 기록 -->
+              <!-- 완료된 단계: trace의 실제 작업 기록 + 에이전트 간 대화(trace[].messages) -->
               <Transition enter-from-class="opacity-0 -translate-y-2" enter-active-class="transition-[opacity,translate] duration-[280ms] ease-[var(--ease-out)]">
-                <p v-if="s.status === 'done' && s.action" class="mt-0.5 truncate text-[12px] leading-[18px] text-[#8b919c]" :title="s.action">{{ s.action }}</p>
+                <div v-if="s.status === 'done' && (s.action || s.messages.length)" class="mt-0.5">
+                  <p v-if="s.action" class="truncate text-[12px] leading-[18px] text-[#8b919c]" :title="s.action">{{ s.action }}</p>
+                  <ul
+                    v-if="s.messages.length"
+                    aria-label="에이전트 대화"
+                    class="mt-1.5 space-y-1.5 border-l-2 border-[#e2e6ee] pl-2.5"
+                  >
+                    <li
+                      v-for="(m, mi) in s.messages"
+                      :key="`${s.id}-${mi}`"
+                      class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[12px] leading-[18px]"
+                    >
+                      <span class="inline-flex shrink-0 items-center rounded bg-[#f1f3f5] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#3b404a]">
+                        {{ agentLabel(m.from) }} → {{ agentLabel(m.to) }}
+                      </span>
+                      <Badge v-if="m.type" :tone="pick(AGENT_MSG_TYPE, m.type).tone" class="shrink-0 !px-1.5 !py-0 !text-[10px]">
+                        {{ pick(AGENT_MSG_TYPE, m.type).label }}
+                      </Badge>
+                      <span class="min-w-0 flex-1 text-[#4a505c]">{{ m.content }}</span>
+                    </li>
+                  </ul>
+                </div>
               </Transition>
             </div>
           </li>

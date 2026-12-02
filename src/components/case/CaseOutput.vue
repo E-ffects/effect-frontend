@@ -1,11 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { ArrowUpRight, Link2 } from 'lucide-vue-next'
+import { ArrowUpRight, CheckCircle2, Link2, Scale, ShieldAlert } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import CauseLocation from '@/components/case/CauseLocation.vue'
 import SimilarCaseDialog from '@/components/case/SimilarCaseDialog.vue'
 import { fmtDate } from '@/lib/api'
-import { EVIDENCE, RECURRENCE, pick } from '@/lib/caseLabels'
+import { EVIDENCE, INCIDENT_STATUS, QA_VERDICT, RECURRENCE, pick } from '@/lib/caseLabels'
 
 // 케이스의 OUTPUT (품질관리자): 원인 분석·유사 사례·생산 이력·영향 Lot·재발·개선 탭. AI 명세 3-3 result를 그대로 그린다
 const props = defineProps({ result: Object, trace: Array })
@@ -37,6 +37,10 @@ const sharedText = (it) => {
 }
 
 const existingIssue = computed(() => r.value.existing_issue || null)
+const incident = computed(() => r.value.incident || null)
+const qaVerdict = computed(() => r.value.qa_review?.verdict || null)
+const causeComparison = computed(() => r.value.cause_comparison || null)
+const candidateName = (code) => candidates.value.find((c) => c.cause_code === code)?.cause_name || code || '—'
 const CERTAINTY = { CONFIRMED: '확정', PROBABLE: '추정' }
 const rec = computed(() => r.value.recurrence_check)
 const improvement = computed(() => r.value.drafts?.improvement || {})
@@ -97,6 +101,35 @@ function pick_(s) {
       </p>
     </section>
 
+    <!-- 진행 중 사건 · 격리 범위 카드 (result.incident가 있을 때 표시) -->
+    <section
+      v-if="incident"
+      aria-label="진행 중 사건 및 격리 범위"
+      :class="incident.status === 'ONGOING' ? 'border-red-200 bg-card' : 'bg-card'"
+      class="rounded-[14px] border p-5 shadow-card"
+    >
+      <header class="flex flex-wrap items-center gap-2">
+        <span
+          :class="incident.status === 'ONGOING' ? 'bg-red-50 text-[#d91d40]' : 'bg-muted text-[#4a505c]'"
+          class="grid size-7 shrink-0 place-items-center rounded-lg"
+        >
+          <ShieldAlert class="size-4" aria-hidden="true" />
+        </span>
+        <h3 class="text-[15px] font-bold">사건 판단 · 격리 범위</h3>
+        <Badge :tone="pick(INCIDENT_STATUS, incident.status).tone">{{ pick(INCIDENT_STATUS, incident.status).label }}</Badge>
+        <Badge v-if="incident.where" tone="outline">{{ incident.where }}</Badge>
+        <Badge v-if="incident.neighbor_returns > 0" tone="yellow">인접 반품 {{ incident.neighbor_returns }}건</Badge>
+      </header>
+      <p v-if="incident.basis" class="mt-2.5 text-sm leading-relaxed text-[#3b404a]">{{ incident.basis }}</p>
+      <div
+        v-if="incident.containment"
+        :class="incident.status === 'ONGOING' ? 'border-red-200/80 bg-red-50/50 text-[#8f1229]' : 'border-border bg-muted/50 text-[#3b404a]'"
+        class="mt-3 rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed"
+      >
+        <b class="mr-1.5 font-semibold">격리 검토</b>{{ incident.containment }}
+      </div>
+    </section>
+
     <!-- 회색 트랙 위 세그먼트 탭: 좁은 폭에서는 가로 스크롤로 겹침 방지 -->
     <div class="overflow-x-auto">
       <nav v-slide-pill="'seg-pill'" role="tablist" aria-label="분석 결과" class="seg grid min-w-[560px] grid-cols-5">
@@ -114,8 +147,55 @@ function pick_(s) {
       </nav>
     </div>
 
-    <!-- 원인 분석: 원인 위치(그림만) + 원인 후보 -->
+    <!-- 원인 분석: 원인 위치(그림만) + 박빙 비교 + 원인 후보 -->
     <CauseLocation v-if="candidates.length && tab === 'cause'" :result="r" compact />
+
+    <!-- 박빙일 때 1·2순위 비교 카드 (result.cause_comparison.close_call) -->
+    <section
+      v-if="causeComparison?.close_call"
+      v-show="tab === 'cause'"
+      aria-label="1·2순위 박빙 비교"
+      class="rounded-[14px] border border-amber-200 bg-card p-5 shadow-card"
+    >
+      <header class="flex flex-wrap items-center gap-2">
+        <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-amber-50 text-[#a8711a]">
+          <Scale class="size-4" aria-hidden="true" />
+        </span>
+        <h3 class="text-[15px] font-bold">1·2순위 박빙 비교</h3>
+        <Badge tone="yellow">점수 차 {{ Number(causeComparison.margin ?? 0).toFixed(2) }}</Badge>
+        <span class="ml-auto text-xs font-semibold text-[#4a505c]">
+          1순위 {{ candidateName(causeComparison.top) }} <span class="font-normal text-muted-foreground">vs</span> 2순위 {{ candidateName(causeComparison.runner_up) }}
+        </span>
+      </header>
+      <p v-if="causeComparison.why_top" class="mt-2.5 text-sm leading-relaxed text-[#3b404a]">{{ causeComparison.why_top }}</p>
+
+      <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
+        <div class="rounded-lg border bg-muted/40 p-3">
+          <p class="text-xs font-semibold text-[#3b404a]">1순위 단독 근거 · {{ candidateName(causeComparison.top) }}</p>
+          <div v-if="causeComparison.only_top?.length" class="mt-1.5 flex flex-wrap gap-1.5">
+            <Badge v-for="item in causeComparison.only_top" :key="item" tone="blue">{{ item }}</Badge>
+          </div>
+          <p v-else class="mt-1 text-xs text-muted-foreground">단독 근거 없음 (공통 근거 위주)</p>
+        </div>
+        <div class="rounded-lg border bg-muted/40 p-3">
+          <p class="text-xs font-semibold text-[#3b404a]">2순위 단독 근거 · {{ candidateName(causeComparison.runner_up) }}</p>
+          <div v-if="causeComparison.only_runner_up?.length" class="mt-1.5 flex flex-wrap gap-1.5">
+            <Badge v-for="item in causeComparison.only_runner_up" :key="item" tone="gray">{{ item }}</Badge>
+          </div>
+          <p v-else class="mt-1 text-xs text-muted-foreground">단독 근거 없음</p>
+        </div>
+      </div>
+
+      <div v-if="causeComparison.tell_apart?.length" class="mt-3 rounded-lg bg-amber-50/60 p-3">
+        <p class="text-xs font-semibold text-[#8a5a0d]">두 원인을 가를 확인</p>
+        <ul class="mt-1.5 grid gap-1.5">
+          <li v-for="t in causeComparison.tell_apart" :key="t.cause_code" class="flex flex-wrap items-baseline gap-2 text-xs leading-relaxed">
+            <Badge tone="outline">{{ t.cause_name }}</Badge>
+            <span class="text-[#3b404a]">{{ t.check }}</span>
+          </li>
+        </ul>
+      </div>
+    </section>
 
     <!-- 원인 후보 -->
     <section v-show="tab === 'cause'" :class="card">
@@ -149,10 +229,24 @@ function pick_(s) {
         <div v-if="r.qa_review" class="mt-3 rounded-lg bg-muted/60 p-3.5">
           <div class="flex flex-wrap items-center gap-1.5">
             <b class="text-sm font-semibold">QA 검토</b>
+            <Badge v-if="qaVerdict" :tone="pick(QA_VERDICT, qaVerdict.status).tone">
+              {{ qaVerdict.label || pick(QA_VERDICT, qaVerdict.status).label }}
+            </Badge>
             <Badge v-if="r.qa_review.needs_approval" tone="red">승인 필요</Badge>
             <Badge v-for="a in r.qa_review.approval_reasons" :key="a" tone="outline">{{ a }}</Badge>
           </div>
-          <p class="mt-1.5 text-sm leading-relaxed text-[#3b404a]">{{ r.qa_review.review_note }}</p>
+          <p v-if="r.qa_review.review_note || qaVerdict?.reason" class="mt-1.5 text-sm leading-relaxed text-[#3b404a]">
+            {{ r.qa_review.review_note || qaVerdict?.reason }}
+          </p>
+          <div v-if="qaVerdict?.next_checks?.length" class="mt-2.5 rounded-md border bg-card/80 px-3 py-2.5">
+            <p class="text-xs font-semibold text-[#3b404a]">다음 확인</p>
+            <ul class="mt-1.5 grid gap-1">
+              <li v-for="(item, idx) in qaVerdict.next_checks" :key="idx" class="flex items-start gap-1.5 text-xs leading-relaxed text-[#3b404a]">
+                <CheckCircle2 class="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span>{{ item }}</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>

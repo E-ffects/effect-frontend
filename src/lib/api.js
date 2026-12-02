@@ -4,10 +4,11 @@ import { aiState, auth, clearSession, setSession } from './state'
 export class ApiError extends Error {
   name = 'ApiError'
 
-  constructor(status, message, code) {
+  constructor(status, message, code, requestId) {
     super(message)
     this.status = status
     this.code = code // Spring 오류 코드 (예: FOLLOW_UP_DRAFT_NOT_READY)
+    this.requestId = requestId // 서버 로그에서 이 요청을 찾는 값 (응답 헤더 X-Request-ID)
   }
 
   // 서버에 닿지 못했거나 서버 쪽 오류 (503 = AI 일시 불가는 AI 배너로 따로 안내하므로 제외)
@@ -84,7 +85,7 @@ export async function api(path, { method = 'GET', body, query, raw = false } = {
     } catch {
       /* JSON이 아닌 응답 (프록시 오류 페이지 등) → 상태 코드별 기본 문구 */
     }
-    throw new ApiError(res.status, detail, code)
+    throw new ApiError(res.status, detail, code, res.headers.get('X-Request-ID') || undefined)
   }
   if (raw) return res
   if (res.status === 204) return null

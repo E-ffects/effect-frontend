@@ -111,11 +111,12 @@ export async function removeAlert(api, a, onDone) {
 
 // 화면 전체를 불러오다 서버 오류가 나면 페이지 자리에 오류 패널을 띄운다 (AppShell 이 표시)
 // 재시도는 페이지를 다시 그려 처음부터 불러온다 (pageError.retryKey 증가)
-export const pageError = reactive({ status: null, message: '', retryKey: 0 })
+export const pageError = reactive({ status: null, message: '', requestId: '', retryKey: 0 })
 
 export function clearPageError(retry = false) {
   pageError.status = null
   pageError.message = ''
+  pageError.requestId = ''
   if (retry) pageError.retryKey++
 }
 
@@ -125,6 +126,7 @@ export function reportLoadError(e) {
   if (e?.serverFault) {
     pageError.status = e.status
     pageError.message = e.message
+    pageError.requestId = e.requestId || ''
     return
   }
   toast({ title: e?.message || '요청을 처리하지 못했습니다', tone: 'red' })
@@ -134,7 +136,8 @@ export function reportLoadError(e) {
 export function reportUnhandledError(e) {
   if (e?.status === 401) return
   if (e?.name === 'ApiError' || typeof e?.status === 'number') {
-    toast({ title: e.message, tone: 'red' })
+    // 서버 쪽 오류는 문의할 때 쓸 요청 ID를 같이 보여준다
+    toast({ title: e.message, description: e.serverFault && e.requestId ? '요청 ID: ' + e.requestId : '', tone: 'red' })
     return
   }
   console.error(e)

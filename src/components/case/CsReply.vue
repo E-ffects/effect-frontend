@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button.vue'
 import SubmitButton from '@/components/ui/SubmitButton.vue'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/state'
-import { CS_STATUS, pick } from '@/lib/caseLabels'
+import { CS_STATUS, REPLY_MODE, pick } from '@/lib/caseLabels'
 
 // 고객대응관리자 OUTPUT 1차 회신 (Spring_API_v6 4-7): 회신 초안 수정 → 회신 기록
 // 처리방안과 2차 회신은 원인 확정 뒤에 열린다 (CsFollowUp)
@@ -14,6 +14,7 @@ const props = defineProps({ rma: Object, analysis: Object })
 const emit = defineEmits(['changed'])
 
 const drafts = computed(() => props.analysis?.result?.drafts || {})
+const replyMode = computed(() => drafts.value.reply_mode || null)
 const needsInfo = computed(() => props.rma.intake_state === 'NEEDS_INFO')
 
 const text = ref('')
@@ -45,9 +46,10 @@ const closed = computed(() => props.rma.cs_status === 'CLOSED')
 
 <template>
   <section class="rounded-[14px] border-2 border-primary/25 bg-card p-5">
-    <header class="flex items-center gap-2">
+    <header class="flex flex-wrap items-center gap-2">
       <h3 class="text-[15px] font-bold">{{ needsInfo ? '고객 재질의' : '1차 회신' }}</h3>
       <Badge :tone="pick(CS_STATUS, rma.cs_status).tone">{{ pick(CS_STATUS, rma.cs_status).label }}</Badge>
+      <Badge v-if="replyMode" :tone="pick(REPLY_MODE, replyMode).tone">{{ pick(REPLY_MODE, replyMode).label }}</Badge>
       <span class="ml-auto text-xs text-muted-foreground">{{ needsInfo ? '원문으로 증상을 확인할 수 없어 추가 정보를 요청합니다' : '유력 원인 확인 중 단계' }}</span>
     </header>
     <textarea

@@ -107,4 +107,11 @@ export const AGENT_MSG_TYPE = {
   DECISION: { label: '판정 전달', tone: 'purple' },
 }
 
+export const REPLY_MODE = {
+  CAUSE_AREA: { label: '원인 범주 안내', tone: 'blue' },
+  INVESTIGATING: { label: '조사 중', tone: 'yellow' },
+  SAMPLE_REQUEST: { label: '시료 요청', tone: 'orange' },
+  REQUERY: { label: '재질의', tone: 'purple' },
+}
+
 export const pick = (map, key) => map[key] || { label: key || '—', tone: 'gray' }

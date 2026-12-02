@@ -68,12 +68,43 @@ export const RECURRENCE = {
 
 export const EVIDENCE = {
   PRIOR_QA_DECISION: { label: '선행 QA 판정', tone: 'purple' },
+  NEIGHBOR_RETURNS: { label: '인접 Lot 반품', tone: 'yellow' },
   SIMILAR_CASE: { label: '유사 사례', tone: 'blue' },
   PROCESS_SIGNAL: { label: '공정 신호', tone: 'red' },
   EQUIPMENT_EVENT: { label: '설비 이벤트', tone: 'orange' },
   INSPECTION: { label: '검사', tone: 'purple' },
   MATERIAL: { label: '자재', tone: 'green' },
   SUPPLIER: { label: '공급사', tone: 'green' },
+}
+
+export const QA_VERDICT = {
+  PRIOR_DECISION: { label: '선행 판정 따라 확정 검토', tone: 'purple' },
+  CONFIRMABLE: { label: '확정 가능', tone: 'green' },
+  POSSIBLE_NO_DEFECT: { label: '재현 불가 가능성', tone: 'orange' },
+  CLOSE_CALL: { label: '1·2순위 박빙, 확정 보류', tone: 'yellow' },
+  AWAIT_EVIDENCE: { label: '근거 대기', tone: 'blue' },
+  REQUERY: { label: '고객 재질의 필요', tone: 'orange' },
+  NO_CANDIDATE: { label: '후보 없음 · 직접 조사', tone: 'gray' },
+}
+
+export const INCIDENT_STATUS = {
+  ONGOING: { label: '진행 중 사건', tone: 'red' },
+  NEW: { label: '새 사건', tone: 'blue' },
+  UNKNOWN: { label: 'Lot 정보 없음', tone: 'gray' },
+}
+
+export const AGENT_NAME = {
+  ORCHESTRATOR: '오케스트레이터',
+  QA: 'QA',
+  MANUFACTURING: '제조',
+  CAUSE_ANALYSIS: '원인분석',
+  CS: 'CS',
+}
+
+export const AGENT_MSG_TYPE = {
+  REQUEST: { label: '요청', tone: 'blue' },
+  REPORT: { label: '보고', tone: 'gray' },
+  DECISION: { label: '판정 전달', tone: 'purple' },
 }
 
 export const pick = (map, key) => map[key] || { label: key || '—', tone: 'gray' }

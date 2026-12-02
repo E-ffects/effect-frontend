@@ -90,7 +90,7 @@ export const QA_VERDICT = {
 export const INCIDENT_STATUS = {
   ONGOING: { label: '진행 중 사건', tone: 'red' },
   NEW: { label: '새 사건', tone: 'blue' },
-  UNKNOWN: { label: 'Lot 정보 없음', tone: 'gray' },
+  UNKNOWN: { label: '판단 보류', tone: 'gray' },
 }
 
 export const AGENT_NAME = {

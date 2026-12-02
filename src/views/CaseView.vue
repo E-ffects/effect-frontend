@@ -202,7 +202,6 @@ const csResult = computed(() => analysis.value?.result)
       <div class="mb-3 flex flex-wrap items-center gap-2">
         <h2 class="text-[15px] font-bold">에이전트 진행</h2>
         <Badge :tone="pick(ANALYSIS_STATE, analysis?.analysis_state).tone">{{ pick(ANALYSIS_STATE, analysis?.analysis_state).label }}</Badge>
-        <Badge v-if="quality && analysis?.model_versions?.prompt" tone="outline" class="tabular">{{ analysis.model_versions.prompt }}</Badge>
         <span v-if="analysis?.as_of" class="ml-auto text-xs text-muted-foreground tabular">기준 시각 {{ analysis.as_of.slice(0, 16).replace('T', ' ') }}</span>
       </div>
       <AgentProgress v-if="analysis?.analysis_state !== 'NOT_REQUESTED'" :analysis="analysis" />

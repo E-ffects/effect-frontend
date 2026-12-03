@@ -189,7 +189,7 @@ async function save() {
     const fd = new FormData()
     for (const [k, v] of Object.entries(form)) if (String(v).trim()) fd.append(k, String(v).trim())
     fd.append('raw_file', rawFile.value)
-    for (const f of others.value) fd.append('attachments', f)
+    for (const f of others.value) fd.append('attachments[]', f)
     created.value = await api('/intake', { method: 'POST', body: fd })
     return true
   } catch (e) {

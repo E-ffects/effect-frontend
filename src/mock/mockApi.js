@@ -229,7 +229,7 @@ async function intake(fd) {
   db.seq += 1
   const id = `RMA-${String(db.seq).padStart(5, '0')}`
   const cust = meta.customers.find((x) => x.customer_id === f.customer_id)
-  const others = fd.getAll('attachments').filter((x) => x && x.name)
+  const others = fd.getAll('attachments[]').filter((x) => x && x.name)
   const attachments = [raw, ...others].map((file, i) => ({
     attachment_id: ++db.attach, kind: i === 0 ? 'RAW' : 'OTHER', file_name: file.name, content_type: file.type || 'application/octet-stream', size: file.size, uploaded_at: stamp(),
   }))

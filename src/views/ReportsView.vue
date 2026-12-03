@@ -362,7 +362,7 @@ async function downloadPdf() {
     <Card class="mb-4">
       <label class="mb-2 block text-xs font-semibold text-muted-foreground" for="rma-q">분석 대상 RMA</label>
       <form class="flex gap-2" @submit.prevent="pick">
-        <Input id="rma-q" v-model="query" placeholder="RMA ID (예: RMA-2940)" class="flex-1" />
+        <Input id="rma-q" v-model="query" placeholder="RMA ID (예: RMA-09466)" class="flex-1" />
         <Button type="submit" variant="outline"><Search class="size-4" />조회</Button>
         <Button
           v-if="rmaId"

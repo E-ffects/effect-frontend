@@ -261,6 +261,10 @@ function startChat() {
 function handleSuggestion(s) {
   if (s?.task === 'start_analysis' && target.value) {
     router.push(`/rmas/${target.value}/case`)
+    return
+  }
+  if (s?.task === 'ask' && s.label) {
+    sendText(s.label)
   }
 }
 
@@ -271,17 +275,20 @@ async function sendText(text, displayLabel = null) {
   const msg = push({ role: 'bot', kind: 'chat', loading: true })
   busy.value = true
   try {
-    // RMA·패턴을 열지 않은 화면은 범위 없는 질문(GENERAL): "지난달 납땜 불량 보여줘" 같은 화면 조작을 받는다
+    // 메시지에 특정 RMA 번호(RMA-XXXXX)가 있으면 어느 페이지에서나 해당 RMA 컨텍스트로 바로 조회
+    const mentionedRma = clean.toUpperCase().match(/\b(RMA-\d{4,6})\b/)?.[1] || null
+    const scope = mentionedRma ? { type: 'RMA', id: mentionedRma } : activeScope.value || { type: 'GENERAL' }
+    const sameScopeAsThread = !mentionedRma || (activeScope.value?.type === 'RMA' && activeScope.value?.id === mentionedRma)
     const body = {
       message: clean,
-      scope: activeScope.value || { type: 'GENERAL' },
+      scope,
       page: route.path,
       today: referenceDate.value, // 데이터 기준일(/meta). "지난달" 같은 말을 이 날짜로 계산한다
-      ...(currentThreadId.value ? { thread_id: currentThreadId.value } : {}),
+      ...(sameScopeAsThread && currentThreadId.value ? { thread_id: currentThreadId.value } : {}),
     }
     const before = route.fullPath
     const res = await api('/chat', { method: 'POST', body })
-    if (res?.thread_id) currentThreadId.value = res.thread_id
+    if (sameScopeAsThread && res?.thread_id) currentThreadId.value = res.thread_id
     if (applyActions(router, res.actions, auth.user?.role)) msg.undo = before
     msg.text = res.answer
     msg.status = res.status

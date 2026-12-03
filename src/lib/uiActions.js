@@ -5,22 +5,31 @@
 const PATHS = {
   '/quality/dashboard': { role: 'QUALITY', keys: ['from', 'to'] },
   '/cs/dashboard': { role: 'CS', keys: ['from', 'to'] },
+  '/cs/intake': { role: 'CS', keys: [] },
+  '/quality/approvals': { role: 'QUALITY', keys: [] },
   '/rmas': { role: null, keys: ['q', 'product', 'defectType', 'classification', 'status', 'severity', 'recurrence', 'from', 'to', 'overDays'] },
   '/quality/patterns': { role: 'QUALITY', keys: ['from', 'to', 'product'] },
   '/quality/recurrence': { role: 'QUALITY', keys: ['tab'] },
   '/quality/reports': { role: 'QUALITY', keys: ['mode'] },
 }
+const RMA_CASE_RE = /^\/rmas\/RMA-\d{4,6}\/case$/
 const QUALITY_ONLY_KEYS = ['severity', 'recurrence']
 
 /** 적용할 수 있는 조작만 { path, query, summary }로 돌려준다 */
 export function allowedActions(actions, role) {
   if (!Array.isArray(actions)) return []
   return actions
-    .filter((a) => a && a.type === 'navigate' && PATHS[a.path] && (!PATHS[a.path].role || PATHS[a.path].role === role))
+    .filter((a) => {
+      if (!a || a.type !== 'navigate' || typeof a.path !== 'string') return false
+      if (RMA_CASE_RE.test(a.path)) return true
+      const spec = PATHS[a.path]
+      return Boolean(spec && (!spec.role || spec.role === role))
+    })
     .map((a) => {
+      const allowedKeys = PATHS[a.path]?.keys || []
       const query = {}
       for (const [k, v] of Object.entries(a.query || {})) {
-        if (PATHS[a.path].keys.includes(k) && typeof v === 'string' && v && (role === 'QUALITY' || !QUALITY_ONLY_KEYS.includes(k))) query[k] = v
+        if (allowedKeys.includes(k) && typeof v === 'string' && v && (role === 'QUALITY' || !QUALITY_ONLY_KEYS.includes(k))) query[k] = v
       }
       return { path: a.path, query, summary: a.summary || '' }
     })

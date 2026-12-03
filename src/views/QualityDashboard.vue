@@ -46,8 +46,7 @@ watch(
 
 const period = () => ({ from: from.value, to: to.value })
 const toList = (q = {}) => router.push({ path: '/rmas', query: { ...period(), ...q } })
-// 반복 조사·우선순위 행 → 그 조사의 대표 RMA 케이스 (Spring 응답 rma_id). 패턴 화면은 아직 숨김
-const toCase = (rmaId) => rmaId && router.push(`/rmas/${rmaId}/case`)
+const formatProduct = (r) => (r?.product_count > 1 ? `${r.product} 외 ${r.product_count - 1}개` : r?.product || '—')
 
 const toPatterns = () => router.push({ path: '/quality/patterns', query: period() })
 
@@ -69,7 +68,7 @@ const lossBreakdown = computed(() => {
 
 function openLossItem(r) {
   lossModalOpen.value = false
-  toList({ product: r.product, defectType: r.defect_type })
+  toList(r.investigation_id ? { investigation: r.investigation_id } : { product: r.product, defectType: r.defect_type })
 }
 
 // 품질 성과 KPI 3종 (xlsx 기준): 고객 반품 불량 PPM · 종결 후 6개월 재발률 · 시정조치 효과율
@@ -194,9 +193,12 @@ const effectKpi = computed(() => {
             v-else
             compact
             :items="data.repeat_rank.slice(0, 5).map((r) => ({ ...r, key: r.investigation_id, hint: `${r.investigation_id} ${r.title || ''}, ${r.primary_cause || '원인 미정'}, 직전 기간 ${r.prev_count}건` }))"
-            @select="(r) => toCase(r.rma_id)"
+            @select="(r) => toList({ investigation: r.investigation_id })"
           >
-            <template #title="{ item }">{{ item.product }} <span class="font-normal text-[#c4c8cf]">/</span> {{ item.defect_type }}</template>
+            <template #title="{ item }">
+              {{ formatProduct(item) }} <span class="font-normal text-[#c4c8cf]">/</span> {{ item.defect_type }}
+              <span v-if="cleanTitle(item.title)" class="ml-1 text-xs font-normal text-muted-foreground">· {{ cleanTitle(item.title) }}</span>
+            </template>
           </RankList>
         </div>
       </Card>
@@ -216,11 +218,11 @@ const effectKpi = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(r, i) in data.priority" :key="r.investigation_id" class="cursor-pointer border-t hover:bg-muted/50" title="누르면 이 조사의 제품·불량 유형으로 RMA 조회를 엽니다" @click="toList({ product: r.product, defectType: r.defect_type })">
+              <tr v-for="(r, i) in data.priority" :key="r.investigation_id" class="cursor-pointer border-t hover:bg-muted/50" title="누르면 이 조사에 묶인 RMA를 엽니다" @click="toList({ investigation: r.investigation_id })">
                 <td class="py-2.5 font-semibold tabular">{{ i + 1 }}</td>
                 <td class="py-2.5">
                   <span class="block font-medium">{{ cleanTitle(r.title) || `${r.defect_type} 반복` }}</span>
-                  <span class="text-xs text-muted-foreground">{{ r.investigation_id }}</span>
+                  <span class="text-xs text-muted-foreground">{{ r.investigation_id }}<template v-if="r.product"> · {{ formatProduct(r) }}</template></span>
                 </td>
                 <td class="py-2.5">{{ r.defect_type }}</td>
                 <td class="py-2.5 text-left tabular">{{ r.count }}건 <span class="text-xs text-muted-foreground">/ {{ r.defect_qty }}개</span></td>

@@ -39,7 +39,7 @@ export function persistedRef(key, initial) {
 const STICKY = {
   '/quality/dashboard': { exclude: ['from', 'to'] },
   '/cs/dashboard': { exclude: ['from', 'to'] },
-  '/rmas': { exclude: ['open', 'page', 'from', 'to'] },
+  '/rmas': { exclude: ['open', 'page', 'from', 'to', 'investigation'] },
   '/quality/patterns': { exclude: ['patternId', 'from', 'to'] },
   '/quality/recurrence': { exclude: ['recurId', 'from', 'to', 'tab'] },
 }

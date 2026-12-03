@@ -21,10 +21,10 @@ const router = useRouter()
 const meta = useMeta()
 const quality = computed(() => auth.user?.role === 'QUALITY')
 
-const QUALITY_ONLY = ['severity', 'recurrence']
-const ALL_KEYS = ['q', 'product', 'defectType', 'classification', 'status', 'severity', 'recurrence', 'from', 'to', 'overDays']
+const QUALITY_ONLY = ['severity', 'recurrence', 'investigation']
+const ALL_KEYS = ['q', 'product', 'defectType', 'classification', 'status', 'severity', 'recurrence', 'investigation', 'from', 'to', 'overDays']
 const FILTER_KEYS = computed(() => (quality.value ? ALL_KEYS : ALL_KEYS.filter((k) => !QUALITY_ONLY.includes(k))))
-const LABELS = { q: '검색어', product: '제품', defectType: '불량 유형', classification: '분류 상태', status: '처리 상태', severity: '심각도', recurrence: '재발 판정', from: '접수 시작', to: '접수 종료', overDays: '경과일' }
+const LABELS = { q: '검색어', product: '제품', defectType: '불량 유형', classification: '분류 상태', status: '처리 상태', severity: '심각도', recurrence: '재발 판정', investigation: '조사', from: '접수 시작', to: '접수 종료', overDays: '경과일' }
 const DEFAULT_MAJORS = ['전기적 불량', '납땜·실장 불량', '구조·적층 불량', '외관 불량', '치수·가공 불량', '식별·추적 불량', '미확정']
 const majors = computed(() => {
   const fromMeta = meta.value?.defect_types

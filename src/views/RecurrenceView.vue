@@ -158,21 +158,34 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
     <Card title="알림 센터" :padded="false" class="row-span-2">
       <!-- 카드 높이는 오른쪽 열(추이 + 대책 이력)에 맞추고, 목록은 남는 높이를 채운 뒤 안에서 스크롤 -->
       <div class="flex h-full flex-col">
-      <!-- 탭: 한 줄 밑줄형 (v4). 유형이 많아도 가로 스크롤로 깨지지 않고 건수 배지가 겹치지 않게 한다 -->
-      <nav class="mt-2 flex items-center gap-0.5 overflow-x-auto border-b px-2 pt-1" aria-label="알림 종류">
+      <!-- 탭: 필 버튼형 (줄바꿈). 각 버튼 경계와 배지를 안에 담아 버튼 구분과 건수 귀속을 명확히 한다 -->
+      <nav class="mt-2 flex flex-wrap items-center gap-1.5 border-y bg-muted/40 px-3 py-2.5" aria-label="알림 종류">
         <button
           v-for="t in TABS"
           :key="t"
-          :class="tab === t ? 'text-primary shadow-[inset_0_-2px_0_var(--color-primary)]' : 'text-[#5f6673] hover:text-foreground'"
-          class="relative shrink-0 whitespace-nowrap px-2 pb-2.5 pt-3.5 text-[13px] font-semibold"
+          :class="
+            tab === t
+              ? t === '즐겨찾기'
+                ? 'border-sk-orange bg-sk-orange text-white shadow-xs'
+                : 'border-primary bg-primary text-white shadow-xs'
+              : 'border-input bg-white text-[#4a5160] hover:border-[#c5cad3] hover:bg-muted/60 hover:text-foreground'
+          "
+          class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors"
           :aria-current="tab === t ? 'page' : undefined"
           @click="router.replace({ query: { ...route.query, tab: t } })"
         >
-          {{ t }}
+          <Star v-if="t === '즐겨찾기'" class="size-3 shrink-0" :fill="tab === t ? 'currentColor' : 'none'" />
+          <span>{{ t }}</span>
           <span
             v-if="alerts && (t === '즐겨찾기' ? alerts.starred_count : t === '전체' ? alerts.unread : alerts.unread_by_type[t])"
-            :class="t === '즐겨찾기' ? 'bg-sk-orange text-white' : 'bg-primary text-white'"
-            class="absolute -right-0.5 top-0 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 tabular"
+            :class="
+              tab === t
+                ? 'bg-white/25 text-white'
+                : t === '즐겨찾기'
+                  ? 'bg-sk-orange-soft text-sk-orange'
+                  : 'bg-brand-soft text-primary'
+            "
+            class="inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular"
             :aria-label="t === '즐겨찾기' ? '즐겨찾기 개수' : '미확인 개수'"
           >
             {{ t === '즐겨찾기' ? alerts.starred_count : t === '전체' ? alerts.unread : alerts.unread_by_type[t] }}

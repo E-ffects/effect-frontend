@@ -147,7 +147,7 @@ export function fmtWon(n) {
   return n.toLocaleString() + '원'
 }
 
-export const referenceDate = ref('2025-12-31')
+export const referenceDate = ref(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()))
 
 export function daysAgo(n, from = referenceDate.value) {
   const date = new Date(`${from}T00:00:00Z`)

@@ -325,9 +325,9 @@ function onEnter(e) {
 }
 
 const quotedText = ref('')
-const selectionPop = ref(null)
 const launcherEl = ref(null)
-const askBtnEl = ref(null)
+let lastPointerInPopup = false
+let hadDragSelection = false
 
 async function send() {
   const text = input.value.trim()
@@ -342,64 +342,39 @@ async function send() {
   return sendText(text)
 }
 
-function askAboutSelection() {
-  if (!selectionPop.value?.text) return
-  quotedText.value = selectionPop.value.text
-  selectionPop.value = null
-  try {
-    window.getSelection()?.removeAllRanges()
-  } catch {
-    /* ignore */
-  }
-  setAgentPanelOpen(true)
-  nextTick(() => inputEl.value?.focus())
+function onDocPointerDown(e) {
+  const t = e.target
+  lastPointerInPopup = t instanceof Node && Boolean(popup.value?.contains(t))
 }
 
-function onDocMouseUp(e) {
-  const t = e.target
-  if (
-    !auth.token ||
-    (t instanceof Node && (popup.value?.contains(t) || launcherEl.value?.contains(t) || askBtnEl.value?.contains(t))) ||
-    t?.closest?.('input, textarea, [contenteditable="true"]')
-  ) {
+function onSelectionChange() {
+  if (!agentPanel.open || !auth.token) return
+  const sel = window.getSelection()
+  const raw = sel?.toString()?.replace(/\s+/g, ' ').trim() || ''
+  if (raw.length < 2) {
+    // 챗봇 내부(입력창)를 눌러 포커스가 이동한 경우는 인용 유지, 바깥에서 드래그 해제하면 즉각 제거
+    if (!lastPointerInPopup) quotedText.value = ''
     return
   }
-  setTimeout(() => {
-    const sel = window.getSelection()
-    const raw = sel?.toString()?.replace(/\s+/g, ' ').trim() || ''
-    if (raw.length < 2 || !sel?.rangeCount) {
-      selectionPop.value = null
-      return
-    }
-    const rect = sel.getRangeAt(0).getBoundingClientRect()
-    if (!rect.width && !rect.height) {
-      selectionPop.value = null
-      return
-    }
-    const x = Math.min(Math.max(rect.left + rect.width / 2, 72), window.innerWidth - 72)
-    const y = rect.bottom + 46 > window.innerHeight ? Math.max(8, rect.top - 42) : rect.bottom + 8
-    selectionPop.value = { text: raw.slice(0, 400), x, y }
-  }, 0)
+  const anchor = sel?.anchorNode
+  if (anchor && (popup.value?.contains(anchor) || launcherEl.value?.contains(anchor))) return
+  const el = anchor?.nodeType === 3 ? anchor.parentElement : anchor
+  if (el?.closest?.('input, textarea, [contenteditable="true"]')) return
+  quotedText.value = raw.slice(0, 400)
+  hadDragSelection = true
 }
 
 function onDocClick(e) {
   const t = e.target
-  const inAsk = t instanceof Node && askBtnEl.value?.contains(t)
   const inPopup = t instanceof Node && popup.value?.contains(t)
   const inLauncher = t instanceof Node && launcherEl.value?.contains(t)
-  if (!inAsk && selectionPop.value) {
-    const raw = window.getSelection()?.toString()?.trim() || ''
-    if (raw.length < 2) selectionPop.value = null
+  if (agentPanel.open && !inPopup && !inLauncher) {
+    if (hadDragSelection) {
+      hadDragSelection = false
+      return
+    }
+    setAgentPanelOpen(false)
   }
-  if (agentPanel.open && !inPopup && !inLauncher && !inAsk) {
-    // 바깥 화면에서 텍스트 드래그 직후라면 질문하기 버튼 클릭을 방해하지 않는다
-    const selected = window.getSelection()?.toString()?.trim() || ''
-    if (selected.length < 2) setAgentPanelOpen(false)
-  }
-}
-
-function clearSelectionPop() {
-  if (selectionPop.value) selectionPop.value = null
 }
 
 const stepIcon = { done: CheckCircle2, hold: PauseCircle }
@@ -437,6 +412,7 @@ watch(
     P.t = o ? 1 : 0
     animate(popupMotion)
     if (o) nextTick(() => inputEl.value?.focus())
+    else quotedText.value = ''
   },
 )
 
@@ -450,15 +426,15 @@ function newChat() {
 onMounted(() => {
   snap(P)
   popupMotion.render()
-  document.addEventListener('mouseup', onDocMouseUp)
+  document.addEventListener('pointerdown', onDocPointerDown, true)
+  document.addEventListener('selectionchange', onSelectionChange)
   document.addEventListener('click', onDocClick)
-  window.addEventListener('scroll', clearSelectionPop, true)
 })
 onBeforeUnmount(() => {
   stop(popupMotion)
-  document.removeEventListener('mouseup', onDocMouseUp)
+  document.removeEventListener('pointerdown', onDocPointerDown, true)
+  document.removeEventListener('selectionchange', onSelectionChange)
   document.removeEventListener('click', onDocClick)
-  window.removeEventListener('scroll', clearSelectionPop, true)
 })
 </script>
 
@@ -695,22 +671,6 @@ onBeforeUnmount(() => {
       <Button type="submit" size="icon" class="shrink-0" :disabled="busy || !input.trim() || !aiState.available" aria-label="전송"><Send class="size-4" /></Button>
     </form>
   </section>
-
-  <!-- 화면 텍스트 드래그 시 마우스 근처에 뜨는 "↪ 질문하기" 플로팅 버튼 -->
-  <Teleport to="body">
-    <button
-      v-if="selectionPop && auth.token"
-      ref="askBtnEl"
-      type="button"
-      :style="{ left: `${selectionPop.x}px`, top: `${selectionPop.y}px` }"
-      class="fixed z-50 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-[0_6px_20px_rgba(16,24,40,0.16)] transition-transform hover:scale-105 hover:border-primary/40 hover:text-primary"
-      @mousedown.prevent
-      @click="askAboutSelection"
-    >
-      <CornerDownRight class="size-3.5 text-primary" />
-      <span>질문하기</span>
-    </button>
-  </Teleport>
 
   <button
     ref="launcherEl"

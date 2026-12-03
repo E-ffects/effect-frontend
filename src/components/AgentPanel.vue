@@ -90,11 +90,11 @@ const suggestions = computed(() => {
         '/quality/dashboard': [
           go('오늘 먼저 처리할 승인 건이 뭐야?', '/quality/approvals', OPENED('원인 판정', 'L3 판정 대기 건부터 확인하세요. 사례를 열면 원인 후보와 근거를 물어볼 수 있습니다.')),
           go('반복 불량이 많은 제품을 패턴에서 보고 싶어', '/quality/patterns', OPENED('불량 패턴 분석', '패턴을 선택하면 원인·유출·추이를 설명해 드립니다.')),
-          go('새로 들어온 알림을 확인하고 싶어', '/quality/recurrence', OPENED('알림 및 재발 관리', '')),
+          go('새로 들어온 알림을 확인하고 싶어', { path: '/quality/recurrence', query: { tab: '전체' } }, OPENED('알림 및 재발 관리', '')),
         ],
         '/rmas': [
           go('접수한 지 7일 넘은 RMA만 보고 싶어', { path: '/rmas', query: { overDays: '7' } }, OPENED('경과일 7일 초과 RMA 조회', '조건은 표 위쪽에서 바꿀 수 있습니다.')),
-          go('재발이 의심되는 RMA를 따로 보고 싶어', '/quality/recurrence', OPENED('알림 및 재발 관리', '')),
+          go('재발이 의심되는 RMA를 따로 보고 싶어', { path: '/rmas', query: { recurrence: 'RECURRED' } }, OPENED('재발 의심 RMA 조회', '재발 필터가 적용된 목록입니다.')),
           go('이 RMA들을 AI 보고서로 정리하고 싶어', '/quality/reports', OPENED('AI 보고서', 'RMA를 하나 골라 보고서를 만들 수 있습니다.')),
         ],
         '/quality/approvals': [

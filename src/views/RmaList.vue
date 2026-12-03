@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, RotateCcw, Search, X } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
@@ -58,22 +58,54 @@ const sortOf = (key) => {
   return i < 0 ? null : { ...shownSorts.value[i], rank: i + 1 }
 }
 
+let lastAppliedQ = String(route.query.q || '')
 function syncDraft() {
-  draft.value = Object.fromEntries(FILTER_KEYS.value.map((k) => [k, route.query[k] || '']))
+  const next = Object.fromEntries(FILTER_KEYS.value.map((k) => [k, route.query[k] || '']))
+  if (String(route.query.q || '') === lastAppliedQ && draft.value.q) {
+    next.q = draft.value.q
+  } else {
+    lastAppliedQ = String(route.query.q || '')
+  }
+  draft.value = next
 }
 
+let loadSeq = 0
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   failed.value = false
   try {
-    data.value = await api('/rmas', { query: apiQuery(route.query) })
+    const res = await api('/rmas', { query: apiQuery(route.query) })
+    if (seq !== loadSeq) return
+    data.value = res
   } catch (e) {
+    if (seq !== loadSeq) return
     failed.value = true
     toast({ title: e.message, tone: 'red' })
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
+
+// 검색어 입력 시 250ms 디바운스로 목록을 실시간 갱신 (브라우저 뒤로가기 이력이 쌓이지 않게 replace 사용)
+let qTimer = null
+watch(
+  () => draft.value.q,
+  (val) => {
+    const nextQ = String(val || '').trim()
+    if (nextQ === String(route.query.q || '').trim()) return
+    clearTimeout(qTimer)
+    qTimer = setTimeout(() => {
+      if (draft.value.from && draft.value.to && draft.value.from > draft.value.to) return
+      lastAppliedQ = nextQ
+      const q = Object.fromEntries(Object.entries(draft.value).filter(([, v]) => v))
+      if (nextQ) q.q = nextQ
+      else delete q.q
+      router.replace({ query: { ...q, size: route.query.size, sort: route.query.sort } })
+    }, 250)
+  },
+)
+onBeforeUnmount(() => clearTimeout(qTimer))
 
 watch(
   () => route.query,
@@ -100,11 +132,13 @@ function apiQuery(query) {
 }
 
 function search() {
+  clearTimeout(qTimer)
   if (draft.value.from && draft.value.to && draft.value.from > draft.value.to) {
     toast({ title: '검색 기간을 확인하세요', tone: 'red' })
     return
   }
   const q = Object.fromEntries(Object.entries(draft.value).filter(([, v]) => v))
+  lastAppliedQ = String(q.q || '').trim()
   router.push({ query: { ...q, size: route.query.size, sort: route.query.sort } })
 }
 
@@ -122,6 +156,9 @@ function pickMajor(name) {
 }
 
 function reset() {
+  clearTimeout(qTimer)
+  lastAppliedQ = ''
+  draft.value.q = ''
   router.push({ query: { size: route.query.size } })
 }
 
@@ -143,6 +180,11 @@ async function exportCsv() {
 }
 
 function removeChip(key) {
+  if (key === 'q') {
+    clearTimeout(qTimer)
+    lastAppliedQ = ''
+    draft.value.q = ''
+  }
   const q = { ...route.query }
   delete q[key]
   delete q.page

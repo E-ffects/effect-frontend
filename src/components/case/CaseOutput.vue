@@ -5,10 +5,13 @@ import Badge from '@/components/ui/Badge.vue'
 import CauseLocation from '@/components/case/CauseLocation.vue'
 import SimilarCaseDialog from '@/components/case/SimilarCaseDialog.vue'
 import { fmtDate } from '@/lib/api'
+import { useMeta } from '@/lib/meta'
 import { EVIDENCE, INCIDENT_STATUS, QA_VERDICT, RECURRENCE, pick } from '@/lib/caseLabels'
 
 // 케이스의 OUTPUT (품질관리자): 원인 분석·유사 사례·생산 이력·영향 Lot·재발·개선 탭. AI 명세 3-3 result를 그대로 그린다
 const props = defineProps({ result: Object, trace: Array })
+const meta = useMeta()
+const showPcbViewer = computed(() => (meta.value?.domain?.viewer || 'pcb3d') === 'pcb3d')
 const r = computed(() => props.result || {})
 const candidates = computed(() => r.value.cause_candidates || [])
 const checks = computed(() => Object.fromEntries((r.value.qa_review?.candidate_checks || []).map((c) => [c.rank, c])))
@@ -157,7 +160,7 @@ function pick_(s) {
     </div>
 
     <!-- 원인 분석: 원인 위치(그림만) + 박빙 비교 + 원인 후보 -->
-    <CauseLocation v-if="candidates.length && tab === 'cause'" :result="r" compact />
+    <CauseLocation v-if="showPcbViewer && candidates.length && tab === 'cause'" :result="r" compact />
 
     <!-- 박빙일 때 1·2순위 비교 카드 (result.cause_comparison.close_call) -->
     <section

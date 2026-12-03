@@ -25,7 +25,12 @@ const QUALITY_ONLY = ['severity', 'recurrence']
 const ALL_KEYS = ['q', 'product', 'defectType', 'classification', 'status', 'severity', 'recurrence', 'from', 'to', 'overDays']
 const FILTER_KEYS = computed(() => (quality.value ? ALL_KEYS : ALL_KEYS.filter((k) => !QUALITY_ONLY.includes(k))))
 const LABELS = { q: '검색어', product: '제품', defectType: '불량 유형', classification: '분류 상태', status: '처리 상태', severity: '심각도', recurrence: '재발 판정', from: '접수 시작', to: '접수 종료', overDays: '경과일' }
-const MAJORS = ['전기적 불량', '납땜·실장 불량', '구조·적층 불량', '외관 불량', '치수·가공 불량', '식별·추적 불량', '미확정']
+const DEFAULT_MAJORS = ['전기적 불량', '납땜·실장 불량', '구조·적층 불량', '외관 불량', '치수·가공 불량', '식별·추적 불량', '미확정']
+const majors = computed(() => {
+  const fromMeta = meta.value?.defect_types
+  if (!Array.isArray(fromMeta) || !fromMeta.length) return DEFAULT_MAJORS
+  return fromMeta.includes('미확정') ? fromMeta : [...fromMeta, '미확정']
+})
 const CLASSIFICATION = {
   CLASSIFIED: { label: '분류 완료', tone: 'blue' },
   INSUFFICIENT_INFO: { label: '정보 부족', tone: 'gray' },
@@ -288,7 +293,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
   <!-- 불량 유형(대분류) 알약 탭: 선택된 것만 진한 테두리 (SK AX Use Case 분류 탭 참고) -->
   <div v-slide-pill="'chip-pill'" role="tablist" aria-label="불량 유형" class="mb-4 mt-1 flex flex-wrap items-center gap-1">
     <button
-      v-for="m in ['', ...MAJORS]" :key="m || 'all'" type="button" role="tab"
+      v-for="m in ['', ...majors]" :key="m || 'all'" type="button" role="tab"
       :aria-selected="(route.query.defectType || '') === m"
       :class="(route.query.defectType || '') === m ? 'font-bold text-[#111]' : 'font-medium text-[#6b717d] hover:text-[#111]'"
       class="rounded-full border border-transparent px-3.5 py-1 text-sm transition-colors"

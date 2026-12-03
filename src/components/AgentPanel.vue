@@ -94,7 +94,7 @@ const suggestions = computed(() => {
         ],
         '/rmas': [
           go('접수한 지 7일 넘은 RMA만 보고 싶어', { path: '/rmas', query: { overDays: '7' } }, OPENED('경과일 7일 초과 RMA 조회', '조건은 표 위쪽에서 바꿀 수 있습니다.')),
-          go('재발이 의심되는 RMA를 따로 보고 싶어', { path: '/rmas', query: { recurrence: 'RECURRED' } }, OPENED('재발 의심 RMA 조회', '재발 필터가 적용된 목록입니다.')),
+          go('재발이 의심되는 RMA를 따로 보고 싶어', { path: '/rmas', query: { recurrence: 'RECURRENCE' } }, OPENED('재발 의심 RMA 조회', '재발 필터가 적용된 목록입니다.')),
           go('이 RMA들을 AI 보고서로 정리하고 싶어', '/quality/reports', OPENED('AI 보고서', 'RMA를 하나 골라 보고서를 만들 수 있습니다.')),
         ],
         '/quality/approvals': [

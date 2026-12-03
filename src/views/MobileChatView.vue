@@ -21,7 +21,7 @@ import {
 import MobileBriefing from '@/components/MobileBriefing.vue'
 import MobileHandoffSheet from '@/components/MobileHandoffSheet.vue'
 import MobileSidebar from '@/components/MobileSidebar.vue'
-import { api, fmtDate, timeAgo } from '@/lib/api'
+import { api, fmtDate, referenceDate, timeAgo } from '@/lib/api'
 import { useMeta } from '@/lib/meta'
 import { auth, clearSession } from '@/lib/state'
 
@@ -353,6 +353,7 @@ async function sendText(raw) {
     const body = {
       message: text,
       scope: scopePayload,
+      today: referenceDate.value, // 데스크톱 패널과 같이 데이터 기준일(/meta)을 보내 "지난달" 같은 말을 이 날짜로 계산함
       ...(threadId.value ? { thread_id: threadId.value } : {}),
     }
     const res = await api('/chat', { method: 'POST', body })

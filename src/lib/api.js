@@ -147,7 +147,8 @@ export function fmtWon(n) {
   return n.toLocaleString() + '원'
 }
 
-export const referenceDate = ref('2025-12-31')
+// /meta를 받기 전에는 실제 오늘(서울) 날짜를 씀. 받은 뒤에는 서버 기준일로 바뀜
+export const referenceDate = ref(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()))
 
 export function daysAgo(n, from = referenceDate.value) {
   const date = new Date(`${from}T00:00:00Z`)

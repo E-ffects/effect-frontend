@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bot, CheckCircle2, Lock, MessageCircle, PauseCircle, RefreshCw, Send, Sparkles, SquarePen, Undo2, X } from 'lucide-vue-next'
+import { Bot, CheckCircle2, CornerDownRight, Lock, MessageCircle, PauseCircle, RefreshCw, Send, Sparkles, SquarePen, Undo2, X } from 'lucide-vue-next'
 import Button from './ui/Button.vue'
 import StreamBubble from './StreamBubble.vue'
 import RmaSphere from './RmaSphere.vue'
@@ -275,10 +275,10 @@ function handleSuggestion(s) {
   }
 }
 
-async function sendText(text, displayLabel = null) {
+async function sendText(text, displayLabel = null, quote = null) {
   const clean = text.trim()
   if (!clean || busy.value) return
-  push({ role: 'user', text: displayLabel || clean })
+  push({ role: 'user', text: displayLabel || clean, ...(quote ? { quote } : {}) })
   const msg = push({ role: 'bot', kind: 'chat', loading: true })
   busy.value = true
   try {
@@ -324,12 +324,82 @@ function onEnter(e) {
   send()
 }
 
+const quotedText = ref('')
+const selectionPop = ref(null)
+const launcherEl = ref(null)
+const askBtnEl = ref(null)
+
 async function send() {
   const text = input.value.trim()
   if (!text || busy.value) return
+  const quote = quotedText.value
   input.value = ''
+  quotedText.value = ''
   nextTick(resizeInput)
+  if (quote) {
+    return sendText(`선택한 내용: "${quote}"\n\n질문: ${text}`, text, quote)
+  }
   return sendText(text)
+}
+
+function askAboutSelection() {
+  if (!selectionPop.value?.text) return
+  quotedText.value = selectionPop.value.text
+  selectionPop.value = null
+  try {
+    window.getSelection()?.removeAllRanges()
+  } catch {
+    /* ignore */
+  }
+  setAgentPanelOpen(true)
+  nextTick(() => inputEl.value?.focus())
+}
+
+function onDocMouseUp(e) {
+  const t = e.target
+  if (
+    !auth.token ||
+    (t instanceof Node && (popup.value?.contains(t) || launcherEl.value?.contains(t) || askBtnEl.value?.contains(t))) ||
+    t?.closest?.('input, textarea, [contenteditable="true"]')
+  ) {
+    return
+  }
+  setTimeout(() => {
+    const sel = window.getSelection()
+    const raw = sel?.toString()?.replace(/\s+/g, ' ').trim() || ''
+    if (raw.length < 2 || !sel?.rangeCount) {
+      selectionPop.value = null
+      return
+    }
+    const rect = sel.getRangeAt(0).getBoundingClientRect()
+    if (!rect.width && !rect.height) {
+      selectionPop.value = null
+      return
+    }
+    const x = Math.min(Math.max(rect.left + rect.width / 2, 72), window.innerWidth - 72)
+    const y = rect.bottom + 46 > window.innerHeight ? Math.max(8, rect.top - 42) : rect.bottom + 8
+    selectionPop.value = { text: raw.slice(0, 400), x, y }
+  }, 0)
+}
+
+function onDocClick(e) {
+  const t = e.target
+  const inAsk = t instanceof Node && askBtnEl.value?.contains(t)
+  const inPopup = t instanceof Node && popup.value?.contains(t)
+  const inLauncher = t instanceof Node && launcherEl.value?.contains(t)
+  if (!inAsk && selectionPop.value) {
+    const raw = window.getSelection()?.toString()?.trim() || ''
+    if (raw.length < 2) selectionPop.value = null
+  }
+  if (agentPanel.open && !inPopup && !inLauncher && !inAsk) {
+    // 바깥 화면에서 텍스트 드래그 직후라면 질문하기 버튼 클릭을 방해하지 않는다
+    const selected = window.getSelection()?.toString()?.trim() || ''
+    if (selected.length < 2) setAgentPanelOpen(false)
+  }
+}
+
+function clearSelectionPop() {
+  if (selectionPop.value) selectionPop.value = null
 }
 
 const stepIcon = { done: CheckCircle2, hold: PauseCircle }
@@ -380,8 +450,16 @@ function newChat() {
 onMounted(() => {
   snap(P)
   popupMotion.render()
+  document.addEventListener('mouseup', onDocMouseUp)
+  document.addEventListener('click', onDocClick)
+  window.addEventListener('scroll', clearSelectionPop, true)
 })
-onBeforeUnmount(() => stop(popupMotion))
+onBeforeUnmount(() => {
+  stop(popupMotion)
+  document.removeEventListener('mouseup', onDocMouseUp)
+  document.removeEventListener('click', onDocClick)
+  window.removeEventListener('scroll', clearSelectionPop, true)
+})
 </script>
 
 <template>
@@ -457,7 +535,12 @@ onBeforeUnmount(() => stop(popupMotion))
 
       <template v-for="m in thread" :key="m.id">
         <div v-if="m.role === 'user'" v-spring-in="m.fresh ? { y: 14, scale: 0.92 } : null" class="flex justify-end">
-          <div class="max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-tr-sm bg-[#FF7A00]/35 px-3 py-1.5 text-sm text-foreground">{{ m.text }}</div>
+          <div class="max-w-[85%] rounded-lg rounded-tr-sm bg-[#FF7A00]/35 px-3 py-1.5 text-sm text-foreground">
+            <p v-if="m.quote" class="mb-1.5 line-clamp-2 border-l-2 border-primary/50 pl-2 text-[11.5px] leading-snug text-foreground/75">
+              "{{ m.quote }}"
+            </p>
+            <div class="whitespace-pre-wrap break-words">{{ m.text }}</div>
+          </div>
         </div>
 
         <div v-else v-spring-in="m.fresh ? { y: 14 } : null" class="flex gap-2">
@@ -591,7 +674,14 @@ onBeforeUnmount(() => stop(popupMotion))
         {{ t.label }}
       </button>
     </div>
-    <form class="flex items-end gap-2 p-3" :class="thread.length ? '' : 'border-t'" @submit.prevent="send">
+    <div v-if="quotedText" class="mx-3 mt-2 flex items-start gap-2 rounded-lg border bg-muted/60 px-2.5 py-2 text-xs text-muted-foreground">
+      <CornerDownRight class="mt-0.5 size-3.5 shrink-0 text-primary" />
+      <p class="line-clamp-2 min-w-0 flex-1 leading-relaxed text-foreground/85">"{{ quotedText }}"</p>
+      <button type="button" class="shrink-0 cursor-pointer rounded p-0.5 hover:bg-muted hover:text-foreground" aria-label="인용 취소" @click="quotedText = ''">
+        <X class="size-3.5" />
+      </button>
+    </div>
+    <form class="flex items-end gap-2 p-3" :class="thread.length || quotedText ? '' : 'border-t'" @submit.prevent="send">
       <textarea
         ref="inputEl"
         v-model="input"
@@ -606,7 +696,24 @@ onBeforeUnmount(() => stop(popupMotion))
     </form>
   </section>
 
+  <!-- 화면 텍스트 드래그 시 마우스 근처에 뜨는 "↪ 질문하기" 플로팅 버튼 -->
+  <Teleport to="body">
+    <button
+      v-if="selectionPop && auth.token"
+      ref="askBtnEl"
+      type="button"
+      :style="{ left: `${selectionPop.x}px`, top: `${selectionPop.y}px` }"
+      class="fixed z-50 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-[0_6px_20px_rgba(16,24,40,0.16)] transition-transform hover:scale-105 hover:border-primary/40 hover:text-primary"
+      @mousedown.prevent
+      @click="askAboutSelection"
+    >
+      <CornerDownRight class="size-3.5 text-primary" />
+      <span>질문하기</span>
+    </button>
+  </Teleport>
+
   <button
+    ref="launcherEl"
     type="button"
     :aria-expanded="agentPanel.open"
     :class="agentPanel.open ? 'bg-card text-foreground' : 'bg-primary text-primary-foreground'"

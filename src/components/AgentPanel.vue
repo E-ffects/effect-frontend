@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bot, CheckCircle2, CornerDownRight, Lock, MessageCircle, PauseCircle, Pin, RefreshCw, Send, Sparkles, SquarePen, Undo2, X } from 'lucide-vue-next'
+import { ArrowRight, Bot, CheckCircle2, CornerDownRight, Lock, MessageCircle, PauseCircle, Pin, RefreshCw, Send, Sparkles, SquarePen, Undo2, X } from 'lucide-vue-next'
 import Button from './ui/Button.vue'
 import StreamBubble from './StreamBubble.vue'
 import RmaSphere from './RmaSphere.vue'
@@ -9,7 +9,7 @@ import { S, animate, clamp, settled, snap, step, stop, vSpringIn } from '@/lib/s
 import { api, referenceDate } from '@/lib/api'
 import { fetchAnalysis, fetchProgress, fetchSimilar } from '@/lib/agent'
 import { agentPanel, aiState, auth, chatContext, setAgentPanelOpen } from '@/lib/state'
-import { applyActions } from '@/lib/uiActions'
+import { actionLabel, applyActions, suggestedActions } from '@/lib/uiActions'
 
 // 오른쪽 에이전트 패널: 현재 보고 있는 RMA(chatContext.rmaId)를 기준으로 작업을 요청한다.
 // 화면 전환은 기존 라우트를 그대로 쓴다: 접수 /cs/intake, 사례 열기 /rmas?open=<RMA_ID>
@@ -297,6 +297,7 @@ async function sendText(text, displayLabel = null, quote = null) {
     const res = await api('/chat', { method: 'POST', body })
     if (sameScopeAsThread && res?.thread_id) currentThreadId.value = res.thread_id
     if (applyActions(router, res.actions, auth.user?.role)) msg.undo = before
+    msg.actionButtons = suggestedActions(res.actions, auth.user?.role)
     msg.text = res.answer
     msg.status = res.status
     msg.evidence = res.evidence || []
@@ -555,6 +556,17 @@ onBeforeUnmount(() => {
             <!-- 일반 안내 / 자유 입력 답변 -->
             <template v-else-if="m.kind === 'text' || m.kind === 'chat'">
               <StreamBubble :text="m.text" :loading="m.loading" :streaming="m.fresh" @grow="scroll" @finished="m.fresh = false" />
+              <div v-if="m.actionButtons?.length" class="flex flex-wrap gap-1.5">
+                <Button
+                  v-for="(act, idx) in m.actionButtons"
+                  :key="idx"
+                  variant="outline"
+                  size="xs"
+                  @click="m.undo = route.fullPath; router.push({ path: act.path, query: act.query })"
+                >
+                  <ArrowRight class="size-3" />{{ actionLabel(act) }}
+                </Button>
+              </div>
               <div v-if="m.suggestions?.length" class="flex flex-wrap gap-1.5">
                 <Button
                   v-for="(s, idx) in m.suggestions"

@@ -41,7 +41,7 @@ const STICKY = {
   '/cs/dashboard': { exclude: ['from', 'to'] },
   '/rmas': { exclude: ['open', 'page', 'from', 'to'] },
   '/quality/patterns': { exclude: ['patternId', 'from', 'to'] },
-  '/quality/recurrence': { exclude: ['recurId', 'from', 'to'] },
+  '/quality/recurrence': { exclude: ['recurId', 'from', 'to', 'tab'] },
 }
 
 function pick(path, query) {

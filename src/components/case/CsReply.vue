@@ -69,7 +69,7 @@ const closed = computed(() => props.rma.cs_status === 'CLOSED')
           {{ text.trim() || '회신 초안이 준비되면 여기서 확인하고 메일을 작성할 수 있습니다.' }}
         </p>
       </div>
-      <Button size="sm" :disabled="closed" class="shrink-0" @click="modalOpen = true">
+      <Button size="sm" class="shrink-0" @click="modalOpen = true">
         <Mail class="size-3.5" />회신 작성
       </Button>
     </div>
@@ -81,7 +81,6 @@ const closed = computed(() => props.rma.cs_status === 'CLOSED')
       :stage-label="stageLabel"
       :default-subject="defaultSubject"
       :source-label="source === 'AI_DRAFT' ? 'AI 초안 그대로' : '수정됨'"
-      :closed="closed"
       :on-send="record"
     />
   </section>

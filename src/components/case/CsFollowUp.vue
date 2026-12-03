@@ -140,7 +140,7 @@ const actionOptions = Object.entries(ACTION_TYPE).map(([value, label]) => ({ val
           </p>
           <p v-if="notReady" role="alert" class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">원인 승인·확인이 끝난 뒤에 2차 회신 초안을 만들 수 있습니다.</p>
         </div>
-        <Button size="sm" :loading="drafting" :disabled="closed" class="shrink-0" @click="openCompose">
+        <Button size="sm" :loading="drafting" class="shrink-0" @click="openCompose">
           <Mail class="size-3.5" />회신 작성
         </Button>
       </div>
@@ -152,7 +152,6 @@ const actionOptions = Object.entries(ACTION_TYPE).map(([value, label]) => ({ val
         stage-label="2차 회신"
         :default-subject="defaultSubject"
         :source-label="draft ? (edited ? '수정됨' : '초안 그대로') : '직접 작성'"
-        :closed="closed"
         :drafting="drafting"
         :on-send="record"
         :on-reload-draft="makeDraft"

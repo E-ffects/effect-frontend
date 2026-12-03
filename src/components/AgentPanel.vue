@@ -303,10 +303,25 @@ async function sendText(text, displayLabel = null) {
   }
 }
 
+function resizeInput() {
+  const el = inputEl.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, 112)}px`
+}
+
+function onEnter(e) {
+  if (e.isComposing || e.keyCode === 229) return // 한글 IME 조합 중 Enter 무시
+  if (e.shiftKey) return // Shift+Enter → 줄바꿈
+  e.preventDefault()
+  send()
+}
+
 async function send() {
   const text = input.value.trim()
   if (!text || busy.value) return
   input.value = ''
+  nextTick(resizeInput)
   return sendText(text)
 }
 
@@ -435,7 +450,7 @@ onBeforeUnmount(() => stop(popupMotion))
 
       <template v-for="m in thread" :key="m.id">
         <div v-if="m.role === 'user'" v-spring-in="m.fresh ? { y: 14, scale: 0.92 } : null" class="flex justify-end">
-          <div class="max-w-[85%] rounded-lg rounded-tr-sm bg-[#FF7A00]/35 px-3 py-1.5 text-sm text-foreground">{{ m.text }}</div>
+          <div class="max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-tr-sm bg-[#FF7A00]/35 px-3 py-1.5 text-sm text-foreground">{{ m.text }}</div>
         </div>
 
         <div v-else v-spring-in="m.fresh ? { y: 14 } : null" class="flex gap-2">
@@ -569,15 +584,18 @@ onBeforeUnmount(() => stop(popupMotion))
         {{ t.label }}
       </button>
     </div>
-    <form class="flex gap-2 p-3" :class="thread.length ? '' : 'border-t'" @submit.prevent="send">
-      <input
+    <form class="flex items-end gap-2 p-3" :class="thread.length ? '' : 'border-t'" @submit.prevent="send">
+      <textarea
         ref="inputEl"
         v-model="input"
+        rows="1"
         :disabled="busy || !aiState.available"
-        :placeholder="aiState.available ? '질문을 입력하세요 (Enter 전송)' : 'AI 일시 불가'"
-        class="h-9 min-w-0 flex-1 rounded-md border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        :placeholder="aiState.available ? '질문을 입력하세요 (Enter 전송 · Shift+Enter 줄바꿈)' : 'AI 일시 불가'"
+        class="max-h-28 min-h-9 min-w-0 flex-1 resize-none overflow-y-auto rounded-md border px-3 py-1.5 text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        @input="resizeInput"
+        @keydown.enter="onEnter"
       />
-      <Button type="submit" size="icon" :disabled="busy || !input.trim() || !aiState.available" aria-label="전송"><Send class="size-4" /></Button>
+      <Button type="submit" size="icon" class="shrink-0" :disabled="busy || !input.trim() || !aiState.available" aria-label="전송"><Send class="size-4" /></Button>
     </form>
   </section>
 

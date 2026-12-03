@@ -77,7 +77,7 @@ watch(
 let detailSeq = 0
 const detailLoading = ref(false)
 watch(
-  [selectedId, from, to],
+  [selectedId, from, to, () => route.query.product],
   async ([id]) => {
     chatContext.patternId = id || null
     chatContext.patternFrom = from.value || null
@@ -85,7 +85,7 @@ watch(
     // 이전 패턴 내용을 그대로 둔 채 새 내용만 갈아 끼운다 (빈 화면으로 깜빡이며 높이가 흔들리지 않게)
     const seq = ++detailSeq
     detailLoading.value = true
-    const res = id ? await api(`/patterns/${id}`, { query: { from: from.value, to: to.value } }).catch(reportLoadError) : null
+    const res = id ? await api(`/patterns/${id}`, { query: { product: route.query.product, from: from.value, to: to.value } }).catch(reportLoadError) : null
     if (seq !== detailSeq) return // 더 나중에 누른 패턴의 응답이 우선
     detail.value = res || null
     detailLoading.value = false

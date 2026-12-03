@@ -52,6 +52,12 @@ const toCase = (rmaId) => rmaId && router.push(`/rmas/${rmaId}/case`)
 const toPatterns = () => router.push({ path: '/quality/patterns', query: period() })
 
 const cleanTitle = (t) => (t ? String(t).replace(/\s*[—–-]\s*공통점\s*추적\s*$/, '').trim() : '')
+const fmtPeriodShort = (f, t) => {
+  if (!f || !t) return '선택 기간'
+  const [fy, fm, fd] = String(f).split('-')
+  const [ty, tm, td] = String(t).split('-')
+  return fy === ty ? `${fy}.${fm}.${fd}~${tm}.${td}` : `${fy}.${fm}.${fd}~${ty}.${tm}.${td}`
+}
 
 // 추정 손실 상세 모달용: 우선순위 조사별 추정 손실 내림차순
 const lossBreakdown = computed(() => {
@@ -129,7 +135,7 @@ const effectKpi = computed(() => {
       <template v-if="data">
         <KpiCard label="총 RMA" :icon="Package" :value="data.kpis.total_rma.value" unit="건" :delta="deltaShort(data.kpis.total_rma.change_pct)" :delta-tone="tone(data.kpis.total_rma.change_pct)" note="직전 동기간 대비" @click="toList()" />
         <KpiCard label="반복 불량 패턴" :icon="Repeat" :value="data.kpis.repeat_patterns.value" unit="개" :delta="data.kpis.repeat_patterns.new ? `신규 ${data.kpis.repeat_patterns.new}` : ''" delta-tone="warn" note="같은 패턴 2건 이상 기준" @click="toPatterns" />
-        <KpiCard label="가정 단가 기반 추정 손실" :icon="Banknote" :value="fmtWon(data.kpis.loss.value)" :delta="deltaShort(data.kpis.loss.change_pct)" :delta-tone="tone(data.kpis.loss.change_pct)" note="선택 기간 발생분" @click="lossModalOpen = true" />
+        <KpiCard label="가정 단가 기반 추정 손실" :icon="Banknote" :value="fmtWon(data.kpis.loss.value)" :delta="deltaShort(data.kpis.loss.change_pct)" :delta-tone="tone(data.kpis.loss.change_pct)" :note="`${fmtPeriodShort(from, to)} 발생분`" @click="lossModalOpen = true" />
       </template>
       <template v-else><Skeleton v-for="i in 3" :key="i" class="h-[112px] rounded-xl" /></template>
     </template>
@@ -197,7 +203,7 @@ const effectKpi = computed(() => {
     </template>
 
     <template #priority>
-      <Card :title="titles.priority" :padded="false">
+      <Card :title="titles.priority" description="발생은 선택 기간 기준, 추정 손실은 해당 조사의 전체 누적 기준입니다" :padded="false">
         <div class="overflow-x-auto px-5 pb-4 pt-3">
           <Skeleton v-if="!data" class="h-48" />
           <p v-else-if="!data.priority.length" class="py-10 text-center text-sm text-muted-foreground">선택한 기간에 등록된 RMA가 없습니다</p>
@@ -205,7 +211,7 @@ const effectKpi = computed(() => {
             <thead class="text-xs text-muted-foreground">
               <tr>
                 <th class="py-2 text-left font-medium">순위</th><th class="text-left font-medium">반복 불량 조사</th><th class="text-left font-medium">불량 유형</th>
-                <th class="text-left font-medium">발생</th><th class="text-left font-medium">가정 단가 기반 추정 손실</th><th class="text-left font-medium"><RiskTip /></th>
+                <th class="text-left font-medium">발생</th><th class="text-left font-medium" title="선택 기간이 아닌 해당 조사의 전체 누적 추정 손실입니다">추정 손실 (조사 누적)</th><th class="text-left font-medium"><RiskTip /></th>
                 <th class="text-left font-medium">점수</th><th class="text-left font-medium"><UrgencyTip /></th>
               </tr>
             </thead>
@@ -248,7 +254,7 @@ const effectKpi = computed(() => {
     <div v-if="data" class="space-y-5">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div class="rounded-xl border bg-muted/30 p-4">
-          <p class="text-xs font-medium text-muted-foreground">선택 기간 추정 손실</p>
+          <p class="text-xs font-medium text-muted-foreground">선택 기간 추정 손실 ({{ fmtPeriodShort(from, to) }})</p>
           <p class="mt-1.5 text-2xl font-bold tracking-tight tabular">{{ fmtWon(data.kpis.loss.value) }}</p>
           <p class="mt-1 text-xs text-muted-foreground">
             <span v-if="data.kpis.loss.change_pct != null" :class="data.kpis.loss.change_pct > 0 ? 'font-semibold text-sk-red' : data.kpis.loss.change_pct < 0 ? 'font-semibold text-[#20866a]' : ''">
@@ -259,9 +265,9 @@ const effectKpi = computed(() => {
           </p>
         </div>
         <div class="rounded-xl border bg-muted/30 p-4">
-          <p class="text-xs font-medium text-muted-foreground">주요 조사 TOP {{ lossBreakdown.rows.length }} 누적 손실</p>
+          <p class="text-xs font-medium text-muted-foreground">주요 조사 TOP {{ lossBreakdown.rows.length }} 누적 손실 (전체 기간)</p>
           <p class="mt-1.5 text-2xl font-bold tracking-tight tabular">{{ fmtWon(lossBreakdown.topSum) }}</p>
-          <p class="mt-1 text-xs text-muted-foreground">품질 조치 우선순위 조사 기준 누적 합계</p>
+          <p class="mt-1 text-xs text-muted-foreground">기간 제한 없이 해당 조사 전체 누적 합계</p>
         </div>
       </div>
 

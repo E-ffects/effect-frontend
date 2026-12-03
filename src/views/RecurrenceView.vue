@@ -115,6 +115,11 @@ async function openAlert(a) {
     router.push({ path: '/rmas', query: { open: a.rma_id } })
     return
   }
+  // 급증·반복 재발 등 패턴 기반 알림 → 불량 패턴 분석 화면으로 바로 이동
+  if (a.pattern_id) {
+    router.push({ path: '/quality/patterns', query: { patternId: a.pattern_id } })
+    return
+  }
   // 대책 대상 알림 → 대책 전후 추이 갱신
   const cm = a.recur_id && actions.value?.find((c) => c.corrective_action_id === a.recur_id)
   if (cm) router.replace({ query: { ...route.query, recurId: cm.corrective_action_id } })

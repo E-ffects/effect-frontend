@@ -107,15 +107,21 @@ async function readAll() {
 
 async function openAlert(a) {
   await api(`/alerts/${a.id}/read`, { method: 'POST' })
-  if (CASE_ALERT_TYPES.includes(a.type) && a.rma_id) {
-    router.push(`/rmas/${a.rma_id}/case`)
+  const rmaId = a.rma_id || String(a.target_label || '').match(/\b(RMA-\d+)\b/i)?.[1]?.toUpperCase() || null
+  if (CASE_ALERT_TYPES.includes(a.type) && rmaId) {
+    router.push(`/rmas/${rmaId}/case`)
     return
   }
-  if (['고위험', '재발 의심', '확산형'].includes(a.type)) {
-    router.push({ path: '/rmas', query: { open: a.rma_id } })
+  if (['고위험', '재발 의심', '확산형'].includes(a.type) && rmaId) {
+    router.push({ path: '/rmas', query: { open: rmaId } })
     return
   }
-  // 급증·반복 재발 등 패턴 기반 알림 → 불량 패턴 분석 화면으로 바로 이동
+  // 급증·반복 재발 등 RMA 번호가 연결된 알림 → 해당 RMA 상세로 바로 이동
+  if (rmaId) {
+    router.push(`/rmas/${rmaId}/case`)
+    return
+  }
+  // 패턴 기반 알림 → 불량 패턴 분석 화면으로 바로 이동
   if (a.pattern_id) {
     router.push({ path: '/quality/patterns', query: { patternId: a.pattern_id } })
     return

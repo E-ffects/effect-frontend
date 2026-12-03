@@ -349,7 +349,7 @@ const labelOf = (key) => ALL_COLUMNS.find((c) => c.key === key)?.label || key
           <td class="truncate px-1.5 py-2.5" :title="stageLabel(r.detection_stage)">{{ stageLabel(r.detection_stage) || '—' }}</td>
           <td class="truncate px-1.5 py-2.5" :title="r.major_name">{{ r.major_name || '—' }}</td>
           <td class="truncate px-1.5 py-2.5" :title="r.minor_name">{{ r.minor_name || '—' }}</td>
-          <td class="px-1.5 py-2.5"><Badge v-if="r.classification_status" :tone="pick(CLASSIFICATION, r.classification_status).tone">{{ pick(CLASSIFICATION, r.classification_status).label }}</Badge><span v-else class="text-muted-foreground">—</span></td>
+          <td class="px-1.5 py-2.5"><Badge :tone="pick(CLASSIFICATION, r.classification_status || 'UNCLASSIFIED').tone">{{ pick(CLASSIFICATION, r.classification_status || 'UNCLASSIFIED').label }}</Badge></td>
           <td class="px-1.5 py-2.5 tabular">{{ r.claimed_defect_qty }}</td>
           <td class="px-1.5 py-2.5"><Badge v-if="r.analysis_level" :tone="LEVEL_TONE[r.analysis_level]">{{ r.analysis_level }}</Badge><span v-else class="text-muted-foreground">—</span></td>
           <td v-if="quality" class="px-1.5 py-2.5"><Badge v-if="r.severity != null" :tone="severityTone(r.severity)">{{ r.severity }}</Badge><span v-else class="text-muted-foreground">—</span></td>

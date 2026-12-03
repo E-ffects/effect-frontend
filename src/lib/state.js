@@ -33,6 +33,14 @@ export function setSession(token, user) {
 export function clearSession() {
   setSession(null, null)
   agentPanel.thread = [] // 다른 역할로 로그인했을 때 이전 역할의 결과가 남지 않게
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith('rma.filters.')) localStorage.removeItem(k)
+    }
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 // Spring API가 아직 없는 화면(품질 대시보드·패턴·재발·보고서·알림·에이전트 대화)은 메뉴에서 숨긴다.

@@ -1,12 +1,16 @@
 import { ref, watch } from 'vue'
+import { auth } from './state'
 
 // 필터를 브라우저에 기억해 새로고침·다른 화면 이동 후에도 유지한다.
+// 역할(QUALITY/CS)별로 키를 분리해 QA에서 쓰던 필터가 CS에 그대로 적용되지 않게 한다.
 // 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서는 조용히 기본값으로 동작한다.
 const PREFIX = 'rma.filters.'
+const scope = () => auth.user?.role || 'ANON'
+const scopedKey = (key) => `${scope()}:${key}`
 
 function read(key) {
   try {
-    const raw = localStorage.getItem(PREFIX + key)
+    const raw = localStorage.getItem(PREFIX + scopedKey(key))
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -15,8 +19,8 @@ function read(key) {
 
 function write(key, value) {
   try {
-    if (value == null) localStorage.removeItem(PREFIX + key)
-    else localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    if (value == null) localStorage.removeItem(PREFIX + scopedKey(key))
+    else localStorage.setItem(PREFIX + scopedKey(key), JSON.stringify(value))
   } catch {
     /* 저장 실패는 무시 */
   }
@@ -42,8 +46,13 @@ const STICKY = {
 
 function pick(path, query) {
   const ex = STICKY[path].exclude
+  const isCs = auth.user?.role !== 'QUALITY'
   const out = {}
-  for (const [k, v] of Object.entries(query)) if (!ex.includes(k) && v !== '' && v != null) out[k] = v
+  for (const [k, v] of Object.entries(query)) {
+    if (ex.includes(k) || v === '' || v == null) continue
+    if (path === '/rmas' && isCs && (k === 'severity' || k === 'recurrence' || (k === 'sort' && /severity/.test(String(v))))) continue
+    out[k] = v
+  }
   return out
 }
 

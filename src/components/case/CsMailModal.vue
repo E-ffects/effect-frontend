@@ -122,7 +122,7 @@ const previewData = computed(() =>
         <!-- 상단 메일 툴바 -->
         <div class="mt-3 flex flex-wrap items-center gap-2 border-y border-[#eef0f3] py-2.5">
           <Button size="sm" :loading="sending" :disabled="!canSend || sending" @click="handleSend">
-            <Send class="size-3.5" />보내기
+            <Send class="size-3.5" />기록하기
           </Button>
           <Button size="sm" variant="outline" :disabled="!body.trim()" @click="view = 'preview'">
             <Eye class="size-3.5" />미리보기
@@ -188,7 +188,7 @@ const previewData = computed(() =>
       </div>
     </template>
 
-    <!-- 2단계: 상대방 수신 화면 (기업형 HTML 이메일 미리보기 / 발송 완료 화면) -->
+    <!-- 2단계: 상대방 수신 화면 (기업형 HTML 이메일 미리보기 / 기록 완료 화면) -->
     <template v-else>
       <div class="pr-6">
         <div
@@ -197,8 +197,8 @@ const previewData = computed(() =>
         >
           <CheckCircle2 class="size-5 shrink-0 text-emerald-600" aria-hidden="true" />
           <div class="min-w-0">
-            <p class="text-sm font-bold">회신 발송 및 기록이 완료되었습니다</p>
-            <p class="text-xs text-emerald-800/80">아래는 고객사 담당자가 메일함에서 수신하게 되는 기업형 HTML 이메일 화면입니다.</p>
+            <p class="text-sm font-bold">회신을 기록했습니다</p>
+            <p class="text-xs text-emerald-800/80">아래는 고객사에 보낼 메일 미리보기입니다. 메일은 자동으로 발송되지 않으니 직접 보내 주세요.</p>
           </div>
         </div>
         <div v-else class="mb-3 flex items-center gap-2">
@@ -216,7 +216,7 @@ const previewData = computed(() =>
             <dd class="font-medium text-[#111]">{{ previewData.recipient }}</dd>
             <dt class="font-semibold text-[#6b717d]">제목</dt>
             <dd class="font-bold text-[#111]">{{ previewData.subject }}</dd>
-            <dt v-if="sentAt && view === 'sent'" class="font-semibold text-[#6b717d]">발송 시각</dt>
+            <dt v-if="sentAt && view === 'sent'" class="font-semibold text-[#6b717d]">기록 시각</dt>
             <dd v-if="sentAt && view === 'sent'" class="text-[#4a505c] tabular">{{ sentAt }}</dd>
           </dl>
         </div>
@@ -276,7 +276,7 @@ const previewData = computed(() =>
           <div class="border-t border-[#eef0f3] bg-[#f8f9fa] px-6 py-4 text-xs text-[#5f6673]">
             <p class="font-semibold text-[#1e293b]">{{ senderName }} · {{ senderRole }}</p>
             <p class="mt-0.5">E!ffect Customer Support Center · cs@effect-rma.com</p>
-            <p class="mt-2 text-[11px] text-[#8b919c]">© 2026 E!ffect RMA Intelligence Workspace. 본 메일은 고객 불량 대응 안내를 위해 발송되었습니다.</p>
+            <p class="mt-2 text-[11px] text-[#8b919c]">© 2026 E!ffect RMA Intelligence Workspace. 본 메일은 고객 불량 대응 안내를 위한 회신입니다.</p>
           </div>
         </div>
       </div>
@@ -288,7 +288,7 @@ const previewData = computed(() =>
           <ArrowLeft class="size-3.5" />작성으로 돌아가기
         </Button>
         <Button size="sm" :loading="sending" :disabled="!canSend || sending" @click="handleSend">
-          <Send class="size-3.5" />보내기
+          <Send class="size-3.5" />기록하기
         </Button>
       </template>
       <template v-else>

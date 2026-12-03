@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Bot, CheckCircle2, CornerDownRight, Lock, MessageCircle, PauseCircle, RefreshCw, Send, Sparkles, SquarePen, Undo2, X } from 'lucide-vue-next'
+import { Bot, CheckCircle2, CornerDownRight, Lock, MessageCircle, PauseCircle, Pin, RefreshCw, Send, Sparkles, SquarePen, Undo2, X } from 'lucide-vue-next'
 import Button from './ui/Button.vue'
 import StreamBubble from './StreamBubble.vue'
 import RmaSphere from './RmaSphere.vue'
@@ -326,6 +326,21 @@ function onEnter(e) {
 
 const quotedText = ref('')
 const launcherEl = ref(null)
+const pinned = ref((() => {
+  try {
+    return localStorage.getItem('rma.agent.pinned') === '1'
+  } catch {
+    return false
+  }
+})())
+function togglePin() {
+  pinned.value = !pinned.value
+  try {
+    localStorage.setItem('rma.agent.pinned', pinned.value ? '1' : '0')
+  } catch {
+    /* ignore */
+  }
+}
 let lastPointerInPopup = false
 let hadDragSelection = false
 
@@ -373,7 +388,7 @@ function onDocClick(e) {
       hadDragSelection = false
       return
     }
-    setAgentPanelOpen(false)
+    if (!pinned.value) setAgentPanelOpen(false)
   }
 }
 
@@ -454,8 +469,19 @@ onBeforeUnmount(() => {
       <p class="text-sm font-semibold">RMA AI 어시스턴트</p>
       <button
         type="button"
+        :aria-pressed="pinned"
+        :class="pinned ? 'bg-brand-soft text-primary' : 'text-[#4a505c] hover:bg-muted hover:text-foreground'"
+        class="ml-auto grid size-7 cursor-pointer place-items-center rounded-lg transition-colors"
+        :title="pinned ? '고정 해제 (바깥 클릭 시 닫힘)' : '패널 고정 (바깥 클릭 시 유지)'"
+        :aria-label="pinned ? '고정 해제' : '패널 고정'"
+        @click="togglePin"
+      >
+        <Pin class="size-4" :class="pinned ? 'fill-current' : ''" />
+      </button>
+      <button
+        type="button"
         :disabled="busy || !thread.length"
-        class="ml-auto grid size-7 place-items-center rounded-lg text-[#4a505c] transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+        class="grid size-7 place-items-center rounded-lg text-[#4a505c] transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
         title="새 대화"
         aria-label="새 대화"
         @click="newChat"

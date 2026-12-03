@@ -203,39 +203,46 @@ async function refreshProgress(msg) {
   scroll()
 }
 
-// 범위(RMA 또는 불량 패턴)가 바뀌면 열린 이전 대화(GET /api/chat/threads)를 불러온다
+// 로그아웃 시에만 대화 내역을 비운다. 페이지를 이동하거나 AI가 화면을 옮겨줘도 진행 중인 대화 이력은 유지한다.
 let threadSeq = 0
+watch(
+  () => auth.token,
+  (token) => {
+    if (!token) {
+      currentThreadId.value = null
+      agentPanel.thread = []
+    }
+  },
+)
 watch(
   [activeScopeKey, () => auth.token],
   async ([key, token]) => {
     const seq = ++threadSeq
     currentThreadId.value = null
-    if (!key || !token || !activeScope.value) {
-      agentPanel.thread = []
-      return
-    }
+    if (!key || !token || !activeScope.value) return
     const { type, id } = activeScope.value
     try {
       const res = await api('/chat/threads', { query: { scope_type: type, scope_id: id } })
       if (seq !== threadSeq) return
       if (res?.thread_id) {
         currentThreadId.value = res.thread_id
-        agentPanel.thread = (res.messages || []).map((m, idx) => ({
-          id: `${res.thread_id}-${idx}`,
-          role: m.role === 'user' ? 'user' : 'bot',
-          kind: 'chat',
-          text: m.text,
-          status: m.status,
-          evidence: Array.isArray(m.evidence) ? m.evidence : [],
-          suggestions: Array.isArray(m.suggestions) ? m.suggestions : [],
-          fresh: false,
-        }))
-        scroll()
-      } else {
-        agentPanel.thread = []
+        // 첫 진입(새로고침 등)으로 대화창이 비어 있을 때만 이전 스레드를 복원한다
+        if (!agentPanel.thread.length) {
+          agentPanel.thread = (res.messages || []).map((m, idx) => ({
+            id: `${res.thread_id}-${idx}`,
+            role: m.role === 'user' ? 'user' : 'bot',
+            kind: 'chat',
+            text: m.text,
+            status: m.status,
+            evidence: Array.isArray(m.evidence) ? m.evidence : [],
+            suggestions: Array.isArray(m.suggestions) ? m.suggestions : [],
+            fresh: false,
+          }))
+          scroll()
+        }
       }
     } catch {
-      /* 스레드 조회 실패 시 빈 대화로 계속 진행 */
+      /* 스레드 조회 실패 시 기존 대화 유지 */
     }
   },
   { immediate: true },

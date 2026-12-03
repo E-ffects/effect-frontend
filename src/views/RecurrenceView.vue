@@ -1,5 +1,5 @@
 <script setup>
-import { ACTION_CATEGORY, ACTION_ROLE, ACTION_ROLE_HELP, ACTION_STATUS, ACTION_STATUS_HELP, ACTION_STATUS_TONE } from '@/lib/actionLabels'
+import { ACTION_CATEGORY, ACTION_ROLE, ACTION_ROLE_HELP, ACTION_STATUS, ACTION_STATUS_HELP, ACTION_STATUS_TONE, formatMetricLabel } from '@/lib/actionLabels'
 import PageHead from '@/components/PageHead.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -276,7 +276,7 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
           </thead>
           <tbody>
             <tr v-for="c in trend.checks" :key="c.check_id" class="border-t">
-              <td class="py-2 pr-3">{{ c.metric }}<span class="block text-[11px] text-muted-foreground">{{ fmtDate(c.window_from) }} ~ {{ fmtDate(c.window_to) }}</span></td>
+              <td class="py-2 pr-3" :title="c.metric">{{ formatMetricLabel(c.metric) }}<span class="block text-[11px] text-muted-foreground">{{ fmtDate(c.window_from) }} ~ {{ fmtDate(c.window_to) }}</span></td>
               <td class="text-right tabular">{{ fmtNum(c.baseline_value) }}</td>
               <td class="text-right tabular">{{ fmtNum(c.target_value) }}</td>
               <td class="text-right font-semibold tabular">{{ fmtNum(c.post_value) }}</td>

@@ -21,7 +21,15 @@ const routes = [
   { path: '/:pathMatch(.*)*', redirect: '/error?code=404' },
 ]
 
-const router = createRouter({ history: createWebHistory(), routes })
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.path === from.path) return false
+    return { top: 0, left: 0 }
+  },
+})
 
 router.beforeEach((to, from) => {
   if (to.meta.public) return true

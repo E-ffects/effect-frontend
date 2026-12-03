@@ -19,3 +19,44 @@ export const ACTION_STATUS_HELP = {
   NOT_EFFECTIVE: '시행 후에도 같은 불량이 다시 나왔습니다',
 }
 export const ACTION_STATUS_TONE = { IMPLEMENTING: 'gray', MONITORING: 'blue', EFFECTIVE: 'green', NOT_EFFECTIVE: 'red' }
+
+// 효과 검증 지표(effectiveness_check.metric)의 공정 파라미터 영문 컬럼명 → 한글 이름(+단위)
+export const PROCESS_PARAM_LABELS = {
+  desmear_rate_mg_cm2: '디스미어 제거량(mg/cm²)',
+  cooling_rate_c_min: '적층 냉각 속도(°C/min)',
+  cure_temp_c: '솔더마스크 경화 온도(°C)',
+  current_density_asd: '도금 전류 밀도(ASD)',
+  line_width_dev_um: '회로 선폭 편차(μm)',
+  ni_bath_mto: '니켈 도금욕 수명(MTO)',
+  outline_dev_um: '외형 치수 편차(μm)',
+  oxide_weight_g_m2: '흑화 피막 중량(g/m²)',
+  rinse_conductivity_us_cm: '수세수 전도도(μS/cm)',
+  seal_bar_temp_c: '포장 실링 온도(°C)',
+  spindle_load_pct: '드릴 스핀들 부하(%)',
+  spray_pressure_bar: '에칭 분사 압력(bar)',
+  exposure_mj_cm2: '노광 에너지(mJ/cm²)',
+  conveyor_m_min: '컨베이어 속도(m/min)',
+  aoi_defects_per_panel: 'AOI 패널당 결함 수',
+  bath_temp_c: '산화 처리조 온도(°C)',
+  press_peak_temp_c: '적층 최고 온도(°C)',
+  press_pressure_kgf_cm2: '적층 압력(kgf/cm²)',
+  registration_offset_um: '층간 정합 오차(μm)',
+  hit_count_per_bit: '드릴 비트 타수(hits)',
+  hole_position_um: '홀 위치 오차(μm)',
+  eless_cu_um: '무전해 동도금 두께(μm)',
+  bath_cu_g_l: '도금욕 구리 농도(g/L)',
+  aoi_sensitivity_level: 'AOI 검사 민감도',
+  sm_thickness_um: '솔더마스크 두께(μm)',
+  ni_thickness_um: '니켈 도금 두께(μm)',
+  au_thickness_um: '금 도금 두께(μm)',
+  osp_thickness_um: 'OSP 피막 두께(μm)',
+  sn_thickness_um: '주석 도금 두께(μm)',
+  bake_hours: '포장 전 베이킹 시간(h)',
+}
+
+const PARAM_CODE_RE = new RegExp(`\\b(${Object.keys(PROCESS_PARAM_LABELS).join('|')})\\b`, 'g')
+
+export function formatMetricLabel(metric) {
+  if (!metric) return '—'
+  return String(metric).replace(PARAM_CODE_RE, (code) => PROCESS_PARAM_LABELS[code] || code)
+}

@@ -114,7 +114,7 @@ async function requestAnalysis() {
     await api(`/rmas/${rmaId.value}/analysis`, { method: 'POST', body: { mode: 'B', top_k: 3 } })
     return true
   } catch (e) {
-    toast({ title: e.message, tone: 'red' })
+    toast({ title: '분석을 시작하지 못했습니다', description: `${e.message} 잠시 후 다시 시도하세요.`, tone: 'red', duration: 8000 })
     return false
   }
 }
@@ -126,15 +126,32 @@ function onReanalyzeClick() {
   }
   reanalyze()
 }
+// 다시 분석 요청 실패(AI 서버 장애 503 등): 확인 창 안에 이유를 남기고 토스트로도 알린다. 기존 결과는 그대로 남는다
+const reanalyzeError = ref('')
+watch(reanalyzeConfirmOpen, (open) => open && (reanalyzeError.value = ''))
 async function reanalyze() {
   if (running.value || reanalyzing.value) return
   reanalyzing.value = true
+  reanalyzeError.value = ''
   try {
     await api(`/rmas/${rmaId.value}/analysis`, { method: 'POST', body: { mode: 'B', top_k: 3 } })
     reanalyzeConfirmOpen.value = false
     await refresh()
   } catch (e) {
-    toast({ title: e.message, tone: 'red' })
+    if (e.code === 'CAUSE_ALREADY_DECIDED') {
+      // 그 사이 원인이 확정됐다: 다시 분석할 수 없으므로 창을 닫고 최신 상태를 불러온다 (다시 분석 버튼이 사라진다)
+      reanalyzeConfirmOpen.value = false
+      toast({ title: '다시 분석할 수 없습니다', description: `${e.message} 화면을 최신 상태로 불러옵니다.`, tone: 'red', duration: 8000 })
+      await refresh().catch(() => {})
+      return
+    }
+    reanalyzeError.value = e.message
+    toast({
+      title: '다시 분석을 시작하지 못했습니다',
+      description: `${e.message} 기존 분석 결과는 그대로 남아 있습니다. 잠시 후 다시 시도하세요.`,
+      tone: 'red',
+      duration: 8000,
+    })
   } finally {
     reanalyzing.value = false
   }
@@ -290,10 +307,17 @@ const csResult = computed(() => analysis.value?.result)
       description="기존 결과가 새 결과로 바뀝니다. 새로 들어온 고객 회신·시험 결과나 업데이트된 에이전트 기준으로 다시 분석합니다."
       width="max-w-md"
     >
+      <div v-if="reanalyzeError" role="alert" class="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm">
+        <AlertTriangle class="mt-0.5 size-4 shrink-0 text-destructive" />
+        <div class="min-w-0">
+          <p class="font-semibold text-destructive">분석 요청 단계에서 실패했습니다</p>
+          <p class="mt-0.5 text-muted-foreground">{{ reanalyzeError }} 기존 분석 결과는 그대로 남아 있습니다. 잠시 후 다시 시도하세요.</p>
+        </div>
+      </div>
       <template #footer>
         <Button variant="outline" size="sm" :disabled="reanalyzing" @click="reanalyzeConfirmOpen = false">취소</Button>
         <Button size="sm" :loading="reanalyzing" :disabled="running || reanalyzing" @click="reanalyze">
-          <RefreshCw class="size-3.5" />다시 분석
+          <RefreshCw class="size-3.5" />{{ reanalyzeError ? '다시 시도' : '다시 분석' }}
         </Button>
       </template>
     </Dialog>

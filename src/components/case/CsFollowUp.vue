@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Copy, FileText, Lock, PackageCheck, Send } from 'lucide-vue-next'
+import { Lock, Mail, PackageCheck } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Select from '@/components/ui/Select.vue'
 import SubmitButton from '@/components/ui/SubmitButton.vue'
+import CsMailModal from '@/components/case/CsMailModal.vue'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/state'
 import { ACTION_TYPE } from '@/lib/caseLabels'
@@ -21,11 +22,16 @@ const suggestion = computed(() => props.analysis?.result?.drafts?.service_action
 const level = computed(() => props.rma.triage?.analysis_level)
 
 // ---------- 2차 회신 ----------
+const modalOpen = ref(false)
 const text = ref('')
 const draft = ref(null) // 초안 응답의 { analysis_id, source, message_text }
 const notReady = ref(false)
 const drafting = ref(false)
 const edited = computed(() => !!draft.value && text.value !== draft.value.message_text)
+const defaultSubject = computed(() => {
+  const pn = props.rma?.reported_part_no ? ` (${props.rma.reported_part_no})` : ''
+  return `[E!ffect RMA] ${props.rma.rma_id}${pn} 원인 확정 및 2차 회신 안내`
+})
 
 async function makeDraft() {
   if (edited.value && !window.confirm('수정한 문안이 사라집니다. 초안을 다시 불러올까요?')) return
@@ -43,13 +49,23 @@ async function makeDraft() {
   }
 }
 
-// 성공하면 true: 버튼이 완료 표시로 바뀐다 (SubmitButton)
-async function record() {
+async function openCompose() {
+  modalOpen.value = true
+  if (!draft.value && !text.value.trim()) {
+    await makeDraft()
+  }
+}
+
+async function record(snap) {
   try {
     // 수정한 문안과 함께 초안 응답의 analysis_id·source 를 그대로 보낸다 (초안 없이 직접 쓴 문안은 MANUAL)
     await api(`/rmas/${rmaId.value}/communications`, {
       method: 'POST',
-      body: { message_text: text.value.trim(), source: draft.value?.source === 'AI_DRAFT' && edited.value ? 'AI_DRAFT_EDITED' : (draft.value?.source ?? 'MANUAL'), analysis_id: draft.value?.analysis_id ?? null },
+      body: {
+        message_text: (snap?.body || text.value).trim(),
+        source: draft.value?.source === 'AI_DRAFT' && edited.value ? 'AI_DRAFT_EDITED' : (draft.value?.source ?? 'MANUAL'),
+        analysis_id: draft.value?.analysis_id ?? null,
+      },
     })
     toast({ title: '2차 회신을 기록했습니다', tone: 'green' })
     text.value = ''
@@ -60,10 +76,6 @@ async function record() {
     toast({ title: e.message, tone: 'red' })
     return false
   }
-}
-async function copy() {
-  await navigator.clipboard.writeText(text.value)
-  toast({ title: '회신 문구를 복사했습니다', tone: 'green' })
 }
 
 // ---------- 처리방안 ----------
@@ -114,22 +126,37 @@ const actionOptions = Object.entries(ACTION_TYPE).map(([value, label]) => ({ val
   </section>
 
   <div v-else class="grid gap-4">
-    <section class="rounded-[14px] border-2 border-primary/25 bg-card p-5">
-      <header class="flex items-center gap-2">
-        <h3 class="text-[15px] font-bold">2차 회신</h3>
-        <Badge tone="purple">원인 확정</Badge>
-        <Button size="sm" variant="outline" class="ml-auto" :loading="drafting" :disabled="closed" @click="makeDraft"><FileText class="size-3.5" />{{ draft ? '초안 다시 불러오기' : '2차 회신 초안' }}</Button>
-      </header>
-      <p v-if="notReady" role="alert" class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">원인 승인·확인이 끝난 뒤에 2차 회신 초안을 만들 수 있습니다.</p>
-      <textarea
-        v-model="text" rows="7" :disabled="closed" aria-label="2차 회신 문구" placeholder="‘2차 회신 초안’을 누르면 문안이 채워지고, 여기서 고칠 수 있습니다."
-        class="mt-3 w-full resize-y rounded-md border bg-card px-3 py-2.5 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:bg-muted/50"
-      />
-      <div class="mt-2 flex flex-wrap items-center gap-2">
-        <span class="text-xs text-muted-foreground">{{ draft ? (edited ? '수정됨' : '초안 그대로') : '초안 없이 직접 쓸 수도 있습니다' }} · 메일은 복사해서 보내고, 보낸 사실을 기록합니다</span>
-        <Button size="sm" variant="outline" class="ml-auto" :disabled="!text.trim()" @click="copy"><Copy class="size-3.5" />복사</Button>
-        <SubmitButton size="sm" :action="record" success-label="기록 완료" :disabled="closed || text.trim().length < 10"><Send class="size-3.5" />회신 기록</SubmitButton>
+    <section class="rounded-[14px] border bg-card p-5 shadow-card">
+      <div class="flex flex-wrap items-start gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-[15px] font-bold">2차 회신</h3>
+            <Badge tone="purple">원인 확정</Badge>
+            <span class="text-xs text-muted-foreground">{{ draft ? (edited ? '수정됨' : 'AI 초안 준비됨') : '회신 작성 시 AI 초안을 자동으로 불러옵니다' }}</span>
+          </div>
+          <p class="mt-2 truncate text-xs font-semibold text-[#2b303a]">{{ defaultSubject }}</p>
+          <p class="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4a505c]">
+            {{ text.trim() || '원인 확정 결과를 바탕으로 고객사 안내 메일을 작성하고 발송 미리보기를 확인할 수 있습니다.' }}
+          </p>
+          <p v-if="notReady" role="alert" class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">원인 승인·확인이 끝난 뒤에 2차 회신 초안을 만들 수 있습니다.</p>
+        </div>
+        <Button size="sm" :loading="drafting" :disabled="closed" class="shrink-0" @click="openCompose">
+          <Mail class="size-3.5" />회신 작성
+        </Button>
       </div>
+
+      <CsMailModal
+        v-model:open="modalOpen"
+        v-model:body="text"
+        :rma="rma"
+        stage-label="2차 회신"
+        :default-subject="defaultSubject"
+        :source-label="draft ? (edited ? '수정됨' : '초안 그대로') : '직접 작성'"
+        :closed="closed"
+        :drafting="drafting"
+        :on-send="record"
+        :on-reload-draft="makeDraft"
+      />
     </section>
 
     <section class="rounded-[14px] border bg-card p-5">

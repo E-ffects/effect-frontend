@@ -162,9 +162,10 @@ async function markRead(a) {
     return
   }
   load()
-  // RMA 케이스 직접 이동(재발 검토 요청·원인 확인 요청) / RMA 목록 펼침 / 패턴·대책 대상(급증·반복 재발)
+  // RMA 케이스 직접 이동(재발 검토 요청·원인 확인 요청) / RMA 목록 펼침 / 불량 패턴 이동(급증·반복 재발) / 대책 추이
   if (CASE_ALERT_TYPES.includes(a.type) && a.rma_id) router.push(`/rmas/${a.rma_id}/case`)
   else if (TOAST_TYPES.includes(a.type)) router.push({ path: '/rmas', query: { open: a.rma_id } })
+  else if (a.pattern_id) router.push({ path: '/quality/patterns', query: { patternId: a.pattern_id } })
   else router.push({ path: '/quality/recurrence', query: { recurId: a.recur_id } })
 }
 

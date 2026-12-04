@@ -366,7 +366,10 @@ function pick_(s) {
             <Badge :tone="s.certainty === 'CONFIRMED' ? 'green' : 'blue'">{{ s.certainty === 'CONFIRMED' ? '확정 원인' : '추정 원인' }}</Badge>
             <span class="ml-auto font-semibold tabular">{{ s.similarity.toFixed(2) }}</span>
           </div>
-          <p class="mt-1 text-[#3b404a]">{{ s.cause_code }}<template v-if="s.equipment_id"> · {{ s.equipment_id }}</template> · {{ fmtDate(s.opened_at) }}</p>
+          <p class="mt-1 text-[#3b404a]">{{ s.cause_code }}<template v-if="s.equipment_id"> · {{ s.equipment_id }}</template> · {{ fmtDate(s.opened_at) }}<template v-if="s.days_to_resolve != null"> · <span class="font-medium text-foreground tabular">처리 {{ s.days_to_resolve }}일</span></template></p>
+          <p v-if="s.past_action || s.corrective_actions?.[0]?.description" class="mt-1 truncate text-[#2f3542]">
+            <span class="font-semibold text-muted-foreground">과거 조치</span> {{ s.past_action || s.corrective_actions[0].description }}<template v-if="s.corrective_actions?.[0]?.implemented_at"> <span class="text-muted-foreground tabular">({{ fmtDate(s.corrective_actions[0].implemented_at) }})</span></template>
+          </p>
           <p class="mt-1 line-clamp-2 text-muted-foreground">{{ s.snippet }}</p>
          </button>
         </li>

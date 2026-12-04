@@ -6,6 +6,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
 import { api, fmtDate } from '@/lib/api'
+import { ACTION_CATEGORY } from '@/lib/actionLabels'
 import { CS_STATUS, pick } from '@/lib/caseLabels'
 
 // 유사 사례 한 건을 요약한 팝업. 목록에 이미 있는 값(원인·설비·유사도·원문 발췌)에
@@ -41,6 +42,7 @@ const rows = computed(() => {
     ['접수일', fmtDate(s.value.opened_at || d?.opened_at)],
     ['원인', [s.value.cause_code, s.value.equipment_id].filter(Boolean).join(' · ')],
     ['처리 상태', d?.cs_status ? pick(CS_STATUS, d.cs_status).label : null],
+    ['처리 소요일', s.value.days_to_resolve != null ? `${s.value.days_to_resolve}일` : null],
   ].filter(([, v]) => v)
 })
 
@@ -61,6 +63,19 @@ function openCase() {
     </dl>
     <p v-if="!detail && !failed" class="mt-3 text-xs text-muted-foreground">접수 정보를 불러오는 중입니다</p>
     <p v-else-if="failed" class="mt-3 text-xs text-muted-foreground">접수 상세를 불러오지 못해 목록에 있는 정보만 보여 드립니다</p>
+    <div v-if="s.corrective_actions?.length || s.past_action" class="mt-4 rounded-lg border bg-muted/30 p-3">
+      <p class="text-xs font-semibold text-muted-foreground">과거 조치</p>
+      <ul v-if="s.corrective_actions?.length" class="mt-2 space-y-2">
+        <li v-for="(ca, idx) in s.corrective_actions" :key="idx" class="text-sm leading-snug">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <Badge v-if="ca.category" tone="gray">{{ ACTION_CATEGORY[ca.category] || ca.category }}</Badge>
+            <span v-if="ca.implemented_at" class="text-muted-foreground tabular">시행일 {{ fmtDate(ca.implemented_at) }}</span>
+          </div>
+          <p class="mt-1 text-foreground">{{ ca.description }}</p>
+        </li>
+      </ul>
+      <p v-else class="mt-1 text-sm leading-relaxed">{{ s.past_action }}</p>
+    </div>
     <div v-if="s.snippet" class="mt-4 rounded-lg bg-muted/60 p-3">
       <p class="text-xs font-semibold text-muted-foreground">고객 원문 발췌</p>
       <p class="mt-1 text-sm leading-relaxed">{{ s.snippet }}</p>

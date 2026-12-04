@@ -122,7 +122,7 @@ async function openAlert(a) {
     router.push(`/rmas/${rmaId}/case`)
     return
   }
-  if (['고위험', '재발 의심', '확산형'].includes(a.type) && rmaId) {
+  if (a.type === '고위험' && rmaId) {
     router.push({ path: '/rmas', query: { open: rmaId } })
     return
   }

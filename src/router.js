@@ -6,7 +6,7 @@ import { toMobile } from './lib/mobileRoutes'
 const routes = [
   { path: '/', redirect: () => (auth.token ? homePath() : '/login') },
   { path: '/login', component: () => import('./views/LoginView.vue'), meta: { public: true, bare: true } },
-  // 공개 회원가입 API가 없어져 가입 화면은 열지 않는다 (SignupView 코드는 남겨 둠)
+  // 공개 회원가입 API가 없어 가입 경로는 로그인 화면으로 보낸다
   { path: '/signup', redirect: '/login' },
   { path: '/error', component: () => import('./views/ErrorView.vue'), meta: { public: true, bare: true } },
   {

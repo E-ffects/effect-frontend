@@ -329,13 +329,10 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
       <ul class="list-disc space-y-1 pl-4">
         <li><b class="text-foreground">재발 검토 요청</b>: AI가 재발 또는 확산형 재발을 제안한 경우 → 벨 + 토스트</li>
         <li><b class="text-foreground">원인 확인 요청</b>: 분석 결과가 원인 확인 대기 상태인 경우 → 벨 + 토스트</li>
-        <li><b class="text-foreground">재발 의심</b>: 대책 완료 이후(발생일 기준) 같은 제품, 같은 불량 유형 RMA 발생 → 벨 + 토스트</li>
-        <li><b class="text-foreground">확산형 재발 의심</b>: 대책 이후 다른 제품이지만 같은 설비, 같은 유형 발생 → 벨 + 토스트</li>
       </ul>
       <ul class="list-disc space-y-1 pl-4">
-        <li><b class="text-foreground">고위험</b>: 심각도 CRITICAL RMA 접수 → 벨 + 토스트</li>
-        <li><b class="text-foreground">급증</b>: 같은 제품, 유형 30일 내 3건 이상 증가 → 벨</li>
-        <li><b class="text-foreground">반복 재발</b>: 같은 패턴 재발 2회 이상 → 벨</li>
+        <li><b class="text-foreground">고위험</b>: QA 판정 심각도가 CRITICAL인 RMA → 벨 + 토스트</li>
+        <li><b class="text-foreground">급증</b>: 같은 품번·불량 대분류의 최근 30일 접수가 10건 이상이고, 직전 30일보다 5건·50% 이상 증가(하루 1회) → 벨</li>
         <li>재발여부의 최종 확정은 품질관리자가 RMA 상세에서 합니다.</li>
       </ul>
     </div>

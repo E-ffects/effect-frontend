@@ -4,13 +4,14 @@ import { Download, FileText, Pencil } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Select from '@/components/ui/Select.vue'
+import Reclassify from '@/components/case/Reclassify.vue'
 import MarkerText from '@/components/MarkerText.vue'
 import { api, fmtDate, saveFile } from '@/lib/api'
 import { auth, toast } from '@/lib/state'
 import { LEVEL_TONE } from '@/lib/caseLabels'
 
 // 케이스의 INPUT: 접수 폼 값 + 고객 원문(분류 근거 강조) + 첨부 + 분류·QA 판정
-const props = defineProps({ rma: Object, stages: Object, attachments: Array })
+const props = defineProps({ rma: Object, stages: Object, attachments: Array, running: Boolean })
 const emit = defineEmits(['changed'])
 const quality = computed(() => auth.user?.role === 'QUALITY')
 const item = computed(() => props.rma.items?.[0] || {})
@@ -135,6 +136,8 @@ const dt = 'text-muted-foreground'
           <template v-if="quality && triage.rationale"><dt :class="dt">판정 근거</dt><dd class="text-xs leading-relaxed">{{ triage.rationale }}</dd></template>
         </template>
       </dl>
+
+      <Reclassify :rma="rma" :running="running" @changed="emit('changed')" />
 
       <template v-if="quality && triage && rma.approval_status !== 'APPROVED' && rma.approval_status !== 'CONFIRMED'">
         <div v-if="!editing" class="mt-3 flex items-center gap-2 border-t pt-3">

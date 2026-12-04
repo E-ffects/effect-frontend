@@ -222,7 +222,7 @@ const effectKpi = computed(() => {
                 <td class="py-2.5 font-semibold tabular">{{ i + 1 }}</td>
                 <td class="py-2.5">
                   <span class="block font-medium">{{ cleanTitle(r.title) || `${r.defect_type} 반복` }}</span>
-                  <span class="text-xs text-muted-foreground">{{ r.investigation_id }}<template v-if="r.product"> · {{ formatProduct(r) }}</template></span>
+                  <span class="text-xs text-muted-foreground">{{ r.investigation_id }}</span>
                 </td>
                 <td class="py-2.5">{{ r.defect_type }}</td>
                 <td class="py-2.5 text-left tabular">{{ r.count }}건 <span class="text-xs text-muted-foreground">/ {{ r.defect_qty }}개</span></td>

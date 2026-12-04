@@ -7,7 +7,7 @@ const props = defineProps({
   items: { type: Array, default: () => [] }, // [{ key, label, value }]
   unit: { type: String, default: '건' },
   tone: { type: String, default: 'red' }, // red(SK Red) | orange(SK Orange)
-  labelWidth: { type: String, default: '11rem' }, // 이름 칸 최대 폭 (넘으면 말줄임)
+  labelWidth: { type: String, default: '11rem' }, // 이름 칸 최대 폭 (넘으면 두 줄까지 줄바꿈. 좁은 화면에서 한 글자만 남던 문제)
   axis: { type: Boolean, default: true },
 })
 defineEmits(['select'])
@@ -26,7 +26,7 @@ const fill = (it) => TONES[props.tone][it.value === max.value ? 0 : 1]
   <div class="@container h-full">
     <div
       class="grid h-full content-between items-center gap-x-3 gap-y-4"
-      :style="{ gridTemplateColumns: `fit-content(min(42%, ${labelWidth})) minmax(4.5rem, 1fr) auto` }"
+      :style="{ gridTemplateColumns: `fit-content(min(42cqw, ${labelWidth})) minmax(min(4.5rem, 28cqw), 1fr) auto` }"
     >
       <button
         v-for="it in items"
@@ -36,7 +36,7 @@ const fill = (it) => TONES[props.tone][it.value === max.value ? 0 : 1]
         @click="$emit('select', it)"
       >
         <span class="min-w-0">
-          <span class="block truncate text-xs text-[#4b5260] group-hover:text-foreground">{{ it.label }}</span>
+          <span class="line-clamp-2 break-keep [overflow-wrap:anywhere] text-xs leading-snug text-[#4b5260] group-hover:text-foreground">{{ it.label }}</span>
           <span v-if="$slots.extra" class="mt-1 flex items-center gap-1.5"><slot name="extra" :item="it" /></span>
         </span>
         <span class="h-[11px] min-w-0 overflow-hidden rounded bg-chart-track">

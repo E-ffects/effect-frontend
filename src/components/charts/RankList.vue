@@ -25,7 +25,7 @@ defineEmits(['select'])
           class="grid size-[25px] shrink-0 place-items-center rounded-[7px] text-[12px] font-bold tabular"
         >{{ String(i + 1).padStart(2, '0') }}</span>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-[14px] font-semibold group-hover:text-primary"><slot name="title" :item="it">{{ it.title }}</slot></span>
+          <span class="line-clamp-2 break-keep [overflow-wrap:anywhere] text-[14px] font-semibold leading-snug group-hover:text-primary"><slot name="title" :item="it">{{ it.title }}</slot></span>
           <span v-if="!compact && (it.desc || $slots.desc)" class="mt-1 block truncate text-[12px] text-[#6f7684]"><slot name="desc" :item="it">{{ it.desc }}</slot></span>
         </span>
         <span class="shrink-0 text-[16px] font-bold tabular">{{ it.count.toLocaleString() }}<small class="ml-0.5 text-[12px] font-normal text-[#6f7684]">{{ unit }}</small></span>

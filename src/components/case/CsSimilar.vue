@@ -4,7 +4,8 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import { api, fmtDate } from '@/lib/api'
 
 // 고객대응관리자용 과거 유사 사례 (Spring GET /api/rmas/{rmaId}/similar, CS 응답)
-// CS는 원인·설비 없이 접수일·증상·유사도·처리 소요 일수만 받는다 → 고객 안내용 예상 소요 기간
+// CS는 원인·설비 없이 접수일·증상·처리 소요 일수만 본다 → 고객 안내용 예상 소요 기간
+// (유사도 %는 일치 항목을 못 보여 주는 CS 화면에서 오해만 줘서 뺐다. 목록 순서가 유사도 순)
 const props = defineProps({ rmaId: String })
 const data = ref(null)
 const failed = ref('')
@@ -49,14 +50,13 @@ const median = computed(() => {
       </p>
       <table class="mt-3 w-full text-left text-sm">
         <thead class="text-xs text-muted-foreground">
-          <tr class="[&_th]:pb-1.5 [&_th]:font-medium"><th>RMA</th><th>접수일</th><th>증상</th><th class="text-right">유사도</th><th class="text-right">처리 소요</th></tr>
+          <tr class="[&_th]:pb-1.5 [&_th]:font-medium"><th>RMA</th><th>접수일</th><th>증상</th><th class="text-right">처리 소요</th></tr>
         </thead>
         <tbody>
           <tr v-for="s in done" :key="s.rma_id" class="border-t [&_td]:py-2">
             <td class="font-medium tabular">{{ s.rma_id }}</td>
             <td class="tabular">{{ fmtDate(s.opened_at) }}</td>
             <td>{{ s.minor_name || '—' }}</td>
-            <td class="text-right tabular">{{ Math.round((s.similarity ?? 0) * 100) }}%</td>
             <td class="text-right tabular">{{ s.days_to_resolve }}일</td>
           </tr>
         </tbody>

@@ -12,7 +12,7 @@ const agentLabel = (code) => AGENT_NAME[code] || code || '—'
 // 화면 진행(shown)은 실제 진행(doneCount)을 한 단계씩 따라간다: 실제 분석이 순식간에 끝나도
 // 막대와 기록이 0.86초마다 한 칸씩(7단계 약 6초) 차례로 나온다.
 // - 이번 세션에서 처음 보는 분석: 0단계부터 따라간다
-// - 이미 본 분석: 바로 완료 상태(기록은 접힌 채). "다시 보기"로 다시 재생
+// - 이미 본 분석·2분 넘게 지난 분석: 바로 완료 상태(기록은 접힌 채). "다시 보기"로 다시 재생
 // - 시간 표시: 재생 속도는 보여 주기용. 단계 옆 시간과 합계는 에이전트가 실제로 쓴 시간(trace elapsed_ms)
 const props = defineProps({ analysis: Object })
 
@@ -77,12 +77,19 @@ function replay() {
   chase()
 }
 
+// 방금(2분 안에) 끝난 분석만 처음부터 재생한다. 예전에 끝난 분석은 열자마자 완료 상태로 보인다
+const FRESH_MS = 2 * 60 * 1000
+function justFinished() {
+  const t = Date.parse(props.analysis?.updated_at || '')
+  return Number.isFinite(t) && Date.now() - t < FRESH_MS
+}
+
 // 분석이 바뀌면(새 분석·재분석·데이터 도착) 처음부터 다시 정한다
 watch(
   analysisId,
   (id) => {
     clearTimeout(chaseTimer)
-    if (id && isDone.value && seenIds().has(id)) {
+    if (id && isDone.value && (seenIds().has(id) || !justFinished())) {
       instant.value = true
       shown.value = N
       logShown.value = N

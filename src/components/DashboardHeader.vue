@@ -61,6 +61,14 @@ const source = computed(() => (aiState.provider?.startsWith('gemini') ? 'Gemini 
       {{ tagline }}<span v-if="prev" class="text-[#6f7684]">, 직전 대비 비교 기간 {{ prev[0] }} ~ {{ prev[1] }}</span>
     </template>
     <template #actions>
+      <!-- 요약 줄이 없는 화면에서도 바로 이동 링크는 보여 줌 (요약 줄이 있으면 그 안에 표시) -->
+      <RouterLink
+        v-if="link && !summaryPath"
+        :to="link.to"
+        class="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-primary transition-colors hover:bg-brand-soft"
+      >
+        {{ link.label }}<ArrowRight class="size-4" />
+      </RouterLink>
       <DateRange :from="from" :to="to" :base-date="baseDate" @apply="$emit('apply', $event)" />
       <Button variant="outline" size="sm" :disabled="editing" @click="$emit('edit')"><Settings2 class="size-3.5" />위젯 편집</Button>
     </template>

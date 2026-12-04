@@ -65,6 +65,7 @@ async function record(snap) {
         message_text: (snap?.body || text.value).trim(),
         source: draft.value?.source === 'AI_DRAFT' && edited.value ? 'AI_DRAFT_EDITED' : (draft.value?.source ?? 'MANUAL'),
         analysis_id: draft.value?.analysis_id ?? null,
+        stage: 'FOLLOW_UP',
       },
     })
     toast({ title: '2차 회신을 기록했습니다', tone: 'green' })

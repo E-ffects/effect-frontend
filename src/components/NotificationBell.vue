@@ -15,7 +15,7 @@ const items = ref([])
 const unread = ref(0)
 const root = ref(null)
 const CASE_ALERT_TYPES = ['재발 검토 요청', '원인 확인 요청']
-const TOAST_TYPES = ['고위험', '재발 의심', '확산형', ...CASE_ALERT_TYPES]
+const TOAST_TYPES = ['고위험', ...CASE_ALERT_TYPES]
 let lastMaxId = null
 let lastUnread = null
 let timer
@@ -134,7 +134,7 @@ async function load() {
   if (lastUnread != null && data.unread > lastUnread) ring()
   lastUnread = data.unread
   unread.value = data.unread
-  // 신규 고위험·재발 의심·확산형 알림은 토스트 (세션당 1회)
+  // 신규 고위험·재발 검토 요청·원인 확인 요청 알림은 토스트 (세션당 1회)
   const shown = shownIds()
   const fresh = lastMaxId == null
     ? data.items.filter((a) => !a.read && Date.now() - new Date(a.created_at) < 86400000)

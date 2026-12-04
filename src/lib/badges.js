@@ -7,8 +7,6 @@ export const RESULT_TONE = { 효과있음: 'green', 부분효과: 'orange', 효�
 export const GRADE_TONE = { 상: 'red', 중: 'orange', 하: 'gray', '판정 대기': 'outline' }
 export const ALERT_TONE = {
   고위험: 'red',
-  '재발 의심': 'purple',
-  확산형: 'purple',
   급증: 'orange',
   '반복 재발': 'purple',
   '재발 검토 요청': 'purple',

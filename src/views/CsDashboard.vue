@@ -138,10 +138,11 @@ const customerTop5 = computed(() => {
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
-    .map(([label, value]) => ({ key: label, label, value }))
+    // '고객사 A01(차량 전장 Tier1)' → 고객사 코드와 업종을 두 줄로
+    .map(([name, value]) => ({ key: name, label: name.replace(/\s*\(/, '\n('), value }))
 })
 
-// CS 처리 상태별 분포: 처리 완료(CLOSED) 건은 회신 완료(RESPONDED + CLOSED)에 포함해 단계별 완료 현황을 표시
+// CS 처리 상태별 분포: 접수(미회신)·회신 완료(처리 대기)·처리 완료는 겹치지 않고, 합이 전체와 같다 (위 막대와 같은 값)
 const statusBreakdown = computed(() => {
   if (!statusTotals.value) return null
   const c = statusTotals.value
@@ -152,10 +153,9 @@ const statusBreakdown = computed(() => {
     { key: 'RESPONDED', label: '회신 후 대기', bar: 'bg-blue-500', value: c.RESPONDED, pct: pctOf(c.RESPONDED) },
     { key: 'CLOSED', label: CS_STATUS.CLOSED.label, bar: 'bg-emerald-500', value: c.CLOSED, pct: pctOf(c.CLOSED) },
   ]
-  const respondedAll = c.RESPONDED + c.CLOSED
   const items = [
     { key: 'OPEN', label: `${CS_STATUS.OPEN.label} (미회신)`, bar: 'bg-sk-red', dot: 'bg-sk-red', value: c.OPEN, pct: pctOf(c.OPEN), filterStatus: 'OPEN' },
-    { key: 'RESPONDED', label: CS_STATUS.RESPONDED.label, bar: 'bg-blue-500', dot: 'bg-blue-500', value: respondedAll, pct: pctOf(respondedAll), filterStatus: 'RESPONDED' },
+    { key: 'RESPONDED', label: `${CS_STATUS.RESPONDED.label} (처리 대기)`, bar: 'bg-blue-500', dot: 'bg-blue-500', value: c.RESPONDED, pct: pctOf(c.RESPONDED), filterStatus: 'RESPONDED' },
     { key: 'CLOSED', label: CS_STATUS.CLOSED.label, bar: 'bg-emerald-500', dot: 'bg-emerald-500', value: c.CLOSED, pct: pctOf(c.CLOSED), filterStatus: 'CLOSED' },
   ]
   return { total, segments, items }
@@ -244,7 +244,7 @@ const statusBreakdown = computed(() => {
       <Card :title="titles.customerTop5" class="h-full">
         <Skeleton v-if="!customerTop5" class="h-44" />
         <p v-else-if="!customerTop5.length" class="py-12 text-center text-sm text-muted-foreground">선택한 기간에 접수된 RMA가 없습니다</p>
-        <BarList v-else :items="customerTop5" label-width="7.5rem" @select="(it) => toList({ from, to, q: it.key })" />
+        <BarList v-else :items="customerTop5" label-width="8.5rem" @select="(it) => toList({ from, to, q: it.key })" />
       </Card>
     </template>
 
@@ -252,7 +252,7 @@ const statusBreakdown = computed(() => {
       <Card :title="titles.statusBreakdown" class="h-full">
         <Skeleton v-if="!statusBreakdown" class="h-44" />
         <p v-else-if="!statusBreakdown.total" class="py-12 text-center text-sm text-muted-foreground">선택한 기간에 접수된 RMA가 없습니다</p>
-        <div v-else class="flex h-full flex-col justify-between gap-4 pt-1">
+        <div v-else class="flex flex-col gap-4 pt-1">
           <!-- 상단 통합 비율 막대 -->
           <div>
             <div class="mb-1.5 flex items-baseline justify-between text-xs text-muted-foreground">

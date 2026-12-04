@@ -136,7 +136,7 @@ const actionOptions = Object.entries(ACTION_TYPE).map(([value, label]) => ({ val
           </div>
           <p class="mt-2 truncate text-xs font-semibold text-[#2b303a]">{{ defaultSubject }}</p>
           <p class="mt-1 line-clamp-2 text-sm leading-relaxed text-[#4a505c]">
-            {{ text.trim() || '원인 확정 결과를 바탕으로 고객사 안내 메일을 작성하고 발송 미리보기를 확인할 수 있습니다.' }}
+            {{ text.trim() || '원인 확정 결과를 바탕으로 고객사 안내 메일을 작성하고 미리보기를 확인할 수 있습니다.' }}
           </p>
           <p v-if="notReady" role="alert" class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">원인 승인·확인이 끝난 뒤에 2차 회신 초안을 만들 수 있습니다.</p>
         </div>

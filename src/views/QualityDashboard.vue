@@ -46,7 +46,6 @@ watch(
 
 const period = () => ({ from: from.value, to: to.value })
 const toList = (q = {}) => router.push({ path: '/rmas', query: { ...period(), ...q } })
-const formatProduct = (r) => (r?.product_count > 1 ? `${r.product} 외 ${r.product_count - 1}개` : r?.product || '—')
 
 const toPatterns = () => router.push({ path: '/quality/patterns', query: period() })
 
@@ -195,7 +194,7 @@ const effectKpi = computed(() => {
             @select="(r) => toList({ investigation: r.investigation_id })"
           >
             <template #title="{ item }">
-              {{ formatProduct(item) }} <span class="font-normal text-[#c4c8cf]">/</span> {{ item.defect_type }}
+              {{ item.defect_type }}
               <span v-if="cleanTitle(item.title)" class="ml-1 text-xs font-normal text-muted-foreground">· {{ cleanTitle(item.title) }}</span>
             </template>
           </RankList>

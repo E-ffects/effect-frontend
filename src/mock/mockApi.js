@@ -484,11 +484,11 @@ function communicate(id, body) {
   const t = body.message_text?.trim() || ''
   if (t.length < 10) throw new MockError(400, '회신 내용을 10자 이상 적어 주세요.')
   const user = JSON.parse(localStorage.getItem('rma.user') || '{}')
-  const m = { message_id: `MSG-${Date.now().toString(36)}`, audience: 'customer', author_role: 'CS', author_name: user.name || '고객대응관리자', message_text: t, sent_at: stamp(), source: body.source }
+  const m = { message_id: `MSG-${Date.now().toString(36)}`, audience: 'customer', author_role: 'CS', author_name: user.name || '고객대응관리자', message_text: t, sent_at: stamp(), source: body.source, stage: body.stage ?? null }
   ;(db.comms[id] ||= []).push(m)
   if (c.cs_status === 'OPEN') c.cs_status = 'RESPONDED'
   save()
-  return { rma_id: id, message_id: m.message_id, cs_status: c.cs_status, sent_at: m.sent_at }
+  return { rma_id: id, message_id: m.message_id, cs_status: c.cs_status, sent_at: m.sent_at, stage: m.stage }
 }
 
 // 2차 회신 초안: 본문 없이 호출, 문안만 돌려준다 (발송·기록은 화면의 기존 절차)

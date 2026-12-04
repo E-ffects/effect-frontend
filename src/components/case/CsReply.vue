@@ -40,6 +40,7 @@ async function record(snap) {
         message_text: (snap?.body || text.value).trim(),
         source: source.value,
         analysis_id: props.analysis?.analysis_id || null,
+        stage: needsInfo.value ? 'REQUERY' : 'FIRST_REPLY',
       },
     })
     toast({ title: '회신을 기록했습니다', tone: 'green' })

@@ -470,7 +470,7 @@ async function downloadPdf() {
             <h2 class="mt-3 text-[32px] font-extrabold leading-[1.25] tracking-[-0.03em]">{{ current.product }} {{ current.defect_type }}<br />RMA 분석 보고서</h2>
             <div class="mt-2 flex items-center justify-between gap-3">
               <p class="text-sm font-medium text-[#5f6673]">
-                {{ current.rma_id }}, PCB 분석 초안<span v-if="current.content.edited_by">, {{ current.content.edited_by }} 수정 {{ current.content.edited_at.replace('T', ' ') }}</span>
+                {{ current.rma_id }}, PCB 분석 초안<span v-if="current.content.edited_by">, {{ current.content.edited_by }} 수정 {{ fmtDateTime(current.content.edited_at) }}</span>
                 <span v-if="current.reviewed">, 검토 {{ current.reviewed_by }} {{ fmtDateTime(current.reviewed_at) }}</span>
               </p>
               <Button v-if="!editing" data-pdf-ignore variant="outline" size="sm" @click="startEdit"><PenLine class="size-3.5" />본문 수정</Button>

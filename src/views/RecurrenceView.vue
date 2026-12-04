@@ -332,7 +332,7 @@ const resetFilter = () => (f.value = { ...EMPTY_FILTER })
       </ul>
       <ul class="list-disc space-y-1 pl-4">
         <li><b class="text-foreground">고위험</b>: QA 판정 심각도가 CRITICAL인 RMA → 벨 + 토스트</li>
-        <li><b class="text-foreground">급증</b>: 같은 품번·불량 대분류의 최근 30일 접수가 10건 이상이고, 직전 30일보다 5건·50% 이상 증가 → 벨</li>
+        <li><b class="text-foreground">급증</b>: 같은 품번·불량 대분류의 최근 30일 접수가 10건 이상이고, 직전 30일보다 5건·50% 이상 증가(하루 1회) → 벨</li>
         <li>재발여부의 최종 확정은 품질관리자가 RMA 상세에서 합니다.</li>
       </ul>
     </div>

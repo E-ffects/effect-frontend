@@ -249,7 +249,7 @@ const csResult = computed(() => analysis.value?.result)
       <!-- 넣은 것 -->
       <div class="col-span-12 min-w-0 xl:col-span-4">
         <h2 class="mb-2.5 text-[17px] font-bold">입력</h2>
-        <CaseInput :rma="rma" :stages="stages" :attachments="attachments" @changed="refresh" />
+        <CaseInput :rma="rma" :stages="stages" :attachments="attachments" :running="running" @changed="refresh" />
       </div>
 
       <!-- 나온 것 -->

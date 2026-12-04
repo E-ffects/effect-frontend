@@ -1,6 +1,7 @@
 // Spring 연결 전 화면 개발용 목업 (Spring_API_v6 기준).
 // VITE_API_MOCK=1 일 때만 쓰인다. 데이터는 PCB v5와 effect-ai samples(실제 에이전트 출력)에서 가져왔다.
 import meta from './data/meta.json'
+import { SYMPTOMS } from '../lib/symptoms'
 import lots from './data/lots.json'
 import s08927 from './data/RMA-08927.json'
 import s08218 from './data/RMA-08218.json'
@@ -295,6 +296,31 @@ function putTriage(id, body) {
   }
   save()
   return { rma_id: id, analysis_level: c.triage.analysis_level, qa_status: c.qa_status, intake_state: c.intake_state, decided_by: c.triage.decided_by, decided_at: c.triage.decided_at }
+}
+
+function classificationView(id) {
+  const c = claimOf(id)
+  const history = c.reclassifications || []
+  const primary = c.symptom?.primary_label || null
+  return { rma_id: id, primary_label: primary, intake_label: history[0]?.previous_code || primary, history: cp(history) }
+}
+
+function reclassify(id, body) {
+  need('QUALITY')
+  const c = claimOf(id)
+  if (['APPROVED', 'CONFIRMED'].includes(approvalOf(id))) throw new MockError(409, '원인 판정이 끝난 건은 분류를 바꿀 수 없습니다.', 'CAUSE_ALREADY_DECIDED')
+  if (!c.symptom || !c.triage || c.intake_state !== 'ACCEPTED') throw new MockError(409, '분류와 QA 판정이 끝난 접수만 재분류할 수 있습니다.', 'CLASSIFICATION_NOT_ALLOWED')
+  if (['QUEUED', 'RUNNING'].includes(analysisView(id).analysis_state)) throw new MockError(409, '분석이 진행 중입니다. 분석이 끝난 뒤 분류를 수정하세요.', 'ANALYSIS_IN_PROGRESS')
+  const next = SYMPTOMS.find((s) => s.code === body.minor_code)
+  if (!next || !body.reason?.trim()) throw new MockError(400, '입력값을 확인해 주세요.', 'INVALID_INPUT')
+  if (next.code === c.symptom.primary_label) throw new MockError(400, '현재 분류와 다른 소분류를 선택하세요.', 'CLASSIFICATION_UNCHANGED')
+  const user = JSON.parse(localStorage.getItem('rma.user') || '{}')
+  ;(c.reclassifications ||= []).push({ previous_code: c.symptom.primary_label, previous_name: c.symptom.minor_name, minor_code: next.code, minor_name: next.name, major_name: next.major, reason: body.reason.trim(), decided_by: user.name || '품질관리자', decided_at: stamp() })
+  c.symptom = { ...c.symptom, primary_label: next.code, minor_name: next.name, major_name: next.major }
+  startAnalysis(id)
+  save()
+  const a = analysisView(id)
+  return { ...classificationView(id), analysis: { analysis_id: a.analysis_id, analysis_state: a.analysis_state } }
 }
 
 function causeDecision(id, body) {
@@ -659,6 +685,8 @@ const routes = [
   ['GET', /^\/rmas\/([^/]+)\/analysis$/, (m) => { claimOf(m[1]); return analysisView(m[1]) }],
   ['POST', /^\/rmas\/([^/]+)\/analysis$/, (m) => { need('QUALITY'); startAnalysis(m[1]); save(); const a = analysisView(m[1]); return { rma_id: m[1], analysis_id: a.analysis_id, analysis_state: a.analysis_state } }],
   ['PUT', /^\/rmas\/([^/]+)\/triage$/, (m, b) => putTriage(m[1], b)],
+  ['GET', /^\/rmas\/([^/]+)\/classification$/, (m) => classificationView(m[1])],
+  ['PUT', /^\/rmas\/([^/]+)\/classification$/, (m, b) => reclassify(m[1], b)],
   ['POST', /^\/rmas\/([^/]+)\/cause-decision$/, (m, b) => causeDecision(m[1], b)],
   ['GET', /^\/rmas\/([^/]+)\/cause-decision$/, (m) => db.decisions[m[1]] || null],
   ['GET', /^\/rmas\/([^/]+)\/communications$/, (m) => ({ items: cp(db.comms[m[1]] || []) })], // 복사본: 같은 배열을 돌려주면 기록 뒤에 목록이 안 바뀐다

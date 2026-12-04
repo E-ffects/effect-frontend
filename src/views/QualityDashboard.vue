@@ -123,7 +123,6 @@ const effectKpi = computed(() => {
 <template>
   <DashboardHeader
     title="품질 대시보드" tagline="데이터로 발견하고, 근거로 개선하는 품질 관리" :crumb="false"
-    :link="data?.priority[0]?.rma_id ? { label: `${data.priority[0].investigation_id} 대표 케이스 보기`, to: `/rmas/${data.priority[0].rma_id}/case` } : null"
     :from="from" :to="to" :editing="editing"
     @apply="apply" @edit="editing = true"
   />
@@ -206,6 +205,16 @@ const effectKpi = computed(() => {
 
     <template #priority>
       <Card :title="titles.priority" description="발생은 선택 기간 기준, 추정 손실은 해당 조사의 전체 누적 기준입니다" :padded="false">
+        <template #beside-title>
+          <!-- 1순위 조사의 대표 RMA 상세 (FR-01) -->
+          <RouterLink
+            v-if="data?.priority[0]?.rma_id"
+            :to="`/rmas/${data.priority[0].rma_id}/case`"
+            class="-my-1 inline-flex items-center rounded-md px-1.5 py-1 text-[12px] font-medium leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {{ data.priority[0].investigation_id }} 대표 케이스 보기
+          </RouterLink>
+        </template>
         <div class="overflow-x-auto px-5 pb-4 pt-3">
           <Skeleton v-if="!data" class="h-48" />
           <p v-else-if="!data.priority.length" class="py-10 text-center text-sm text-muted-foreground">선택한 기간에 등록된 RMA가 없습니다</p>

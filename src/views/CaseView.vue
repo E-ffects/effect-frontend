@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { AlertTriangle, Lock, RefreshCw } from 'lucide-vue-next'
+import { AlertTriangle, Loader2, Lock, RefreshCw } from 'lucide-vue-next'
 import Badge from '@/components/ui/Badge.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/ui/Dialog.vue'
@@ -34,6 +34,29 @@ let timer = null
 
 const running = computed(() => ['QUEUED', 'RUNNING'].includes(analysis.value?.analysis_state))
 const finished = computed(() => ['SUCCEEDED', 'PARTIAL'].includes(analysis.value?.analysis_state))
+// 접수 직후: 접수 API는 번호를 바로 돌려주고 증상 분류·QA 판정은 뒤에서 이어진다 (intake_state PROCESSING)
+const processing = computed(() => rma.value?.intake_state === 'PROCESSING')
+let intakeTimer = null
+let alive = true
+async function pollIntake() {
+  try {
+    await loadDetail()
+    if (!processing.value) {
+      // 분류·판정이 끝났다: 회신 이력과 분석 진행을 이어서 불러온다
+      clearTimeout(timer)
+      await loadComms()
+      await poll()
+    }
+  } catch {
+    /* 잠시 못 불러와도 다음 주기에 다시 확인한다 */
+  }
+  if (alive && processing.value) schedulePoll()
+}
+function schedulePoll() {
+  clearTimeout(intakeTimer)
+  intakeTimer = setTimeout(pollIntake, 1500)
+}
+watch(processing, (on) => (on ? schedulePoll() : clearTimeout(intakeTimer)))
 const followUpOpen = computed(() => finished.value && rma.value?.follow_up_draft_available === true) // 2차 회신 카드가 열린 상태
 // 회신 탭: 2차가 열려 있으면 2차부터 보여 주고, 열리는 순간 2차로 넘어간다. 사용자가 고른 뒤에는 그대로 둔다
 const REPLY_TABS = [{ k: 'first', l: '1차 회신' }, { k: 'second', l: '2차 회신' }]
@@ -91,7 +114,11 @@ async function loadAll() {
 }
 onMounted(loadAll)
 watch(rmaId, loadAll)
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  alive = false
+  clearTimeout(timer)
+  clearTimeout(intakeTimer)
+})
 
 async function refresh() {
   clearTimeout(timer)
@@ -218,10 +245,12 @@ const csResult = computed(() => analysis.value?.result)
     <section class="mb-4 rounded-[14px] border bg-card px-5 py-4">
       <div class="mb-3 flex flex-wrap items-center gap-2">
         <h2 class="text-[15px] font-bold">에이전트 진행</h2>
-        <Badge :tone="pick(ANALYSIS_STATE, analysis?.analysis_state).tone">{{ pick(ANALYSIS_STATE, analysis?.analysis_state).label }}</Badge>
+        <Badge v-if="processing" tone="blue">분류·판정 중</Badge>
+        <Badge v-else :tone="pick(ANALYSIS_STATE, analysis?.analysis_state).tone">{{ pick(ANALYSIS_STATE, analysis?.analysis_state).label }}</Badge>
         <span v-if="analysis?.as_of" class="ml-auto text-xs text-muted-foreground tabular">기준 시각 {{ analysis.as_of.slice(0, 16).replace('T', ' ') }}</span>
       </div>
-      <AgentProgress v-if="analysis?.analysis_state !== 'NOT_REQUESTED'" :analysis="analysis" />
+      <p v-if="processing" role="status" class="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 class="size-4 shrink-0 animate-spin" />증상 분류·QA 판정 중입니다. 끝나면 화면이 자동으로 갱신됩니다.</p>
+      <AgentProgress v-else-if="analysis?.analysis_state !== 'NOT_REQUESTED'" :analysis="analysis" />
       <p v-else-if="rma.intake_state === 'NEEDS_INFO'" class="text-sm text-muted-foreground">원문으로 증상을 확인할 수 없어 분석을 시작하지 않았습니다. 고객 재질의 후 다시 처리합니다.</p>
       <div v-else-if="rma.intake_state === 'FAILED'" role="alert" class="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
         <AlertTriangle class="size-4 shrink-0 text-destructive" />

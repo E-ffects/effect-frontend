@@ -120,6 +120,7 @@ const dt = 'text-muted-foreground'
       <dl class="mt-3 grid grid-cols-[96px_1fr] items-center gap-x-3 gap-y-2.5 text-sm">
         <dt :class="dt">증상</dt>
         <dd v-if="rma.symptom?.minor_name">{{ rma.symptom.major_name }} › <b class="font-semibold">{{ rma.symptom.minor_name }}</b> <span class="text-xs text-muted-foreground tabular">{{ rma.symptom.primary_label }}</span></dd>
+        <dd v-else-if="rma.intake_state === 'PROCESSING'"><Badge tone="blue">분류 중</Badge></dd>
         <dd v-else><Badge tone="orange">증상 확인 불가</Badge></dd>
         <template v-if="triage">
           <dt :class="dt">분석 수준</dt>

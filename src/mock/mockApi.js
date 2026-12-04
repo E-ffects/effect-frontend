@@ -114,9 +114,21 @@ function role() {
 function need(...roles) {
   if (!roles.includes(role())) throw new MockError(403, '이 메뉴에 접근할 권한이 없습니다.')
 }
+// 접수 직후 PROCESSING에 두었다가 시간이 지나면 분류·판정 결과를 반영한다 (Spring 비동기 접수 흉내)
+const INTAKE_MS = 3000
+function settleIntake(c) {
+  const p = c.pending
+  if (!p || Date.now() < p.at) return
+  delete c.pending
+  Object.assign(c, p.result)
+  if (p.analyze) startAnalysis(c.rma_id)
+  save()
+}
+
 function claimOf(id) {
   const c = db.claims[id]
   if (!c) throw new MockError(404, 'RMA를 찾을 수 없습니다.')
+  settleIntake(c)
   return c
 }
 
@@ -262,9 +274,11 @@ async function intake(fd) {
       c.triage = triageFrom(qa, 'QA_AGENT')
       c.qa_status = 'TRIAGED'
       c.intake_state = 'ACCEPTED'
-      startAnalysis(id)
     }
   }
+  const { intake_state, symptom, triage, triage_proposal, follow_up_questions, qa_status, error } = c
+  c.pending = { at: Date.now() + INTAKE_MS, analyze: intake_state === 'ACCEPTED', result: { intake_state, symptom, triage, triage_proposal, follow_up_questions, qa_status, error } }
+  Object.assign(c, { intake_state: 'PROCESSING', qa_status: 'RECEIVED', symptom: null, triage: null, triage_proposal: null, follow_up_questions: [], error: null })
   save()
   const a = analysisView(id)
   return {

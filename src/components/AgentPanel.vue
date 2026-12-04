@@ -6,7 +6,8 @@ import Button from './ui/Button.vue'
 import StreamBubble from './StreamBubble.vue'
 import RmaSphere from './RmaSphere.vue'
 import { S, animate, clamp, settled, snap, step, stop, vSpringIn } from '@/lib/spring'
-import { api, referenceDate } from '@/lib/api'
+import { api } from '@/lib/api'
+import { askAssistant, assistantError } from '@/lib/assistant'
 import { fetchAnalysis, fetchProgress, fetchSimilar } from '@/lib/agent'
 import { agentPanel, aiState, auth, chatContext, setAgentPanelOpen } from '@/lib/state'
 import { actionLabel, applyActions, suggestedActions } from '@/lib/uiActions'
@@ -282,20 +283,9 @@ async function sendText(text, displayLabel = null, quote = null) {
   const msg = push({ role: 'bot', kind: 'chat', loading: true })
   busy.value = true
   try {
-    // 메시지에 특정 RMA 번호(RMA-XXXXX)가 있으면 어느 페이지에서나 해당 RMA 컨텍스트로 바로 조회
-    const mentionedRma = clean.toUpperCase().match(/\b(RMA-\d{4,6})\b/)?.[1] || null
-    const scope = mentionedRma ? { type: 'RMA', id: mentionedRma } : activeScope.value || { type: 'GENERAL' }
-    const sameScopeAsThread = !mentionedRma || (activeScope.value?.type === 'RMA' && activeScope.value?.id === mentionedRma)
-    const body = {
-      message: clean,
-      scope,
-      page: route.path,
-      today: referenceDate.value, // 데이터 기준일(/meta). "지난달" 같은 말을 이 날짜로 계산한다
-      ...(sameScopeAsThread && currentThreadId.value ? { thread_id: currentThreadId.value } : {}),
-    }
     const before = route.fullPath
-    const res = await api('/chat', { method: 'POST', body })
-    if (sameScopeAsThread && res?.thread_id) currentThreadId.value = res.thread_id
+    const { res, sameScope } = await askAssistant(clean, { scope: activeScope.value, threadId: currentThreadId.value, page: route.path })
+    if (sameScope && res?.thread_id) currentThreadId.value = res.thread_id
     if (applyActions(router, res.actions, auth.user?.role)) msg.undo = before
     msg.actionButtons = suggestedActions(res.actions, auth.user?.role)
     msg.text = res.answer
@@ -303,7 +293,7 @@ async function sendText(text, displayLabel = null, quote = null) {
     msg.evidence = res.evidence || []
     msg.suggestions = res.suggestions || []
   } catch (e) {
-    msg.error = e.status === 503 ? 'AI 일시 불가' : e.status === 429 ? '잠시 후 다시 질문해 주세요' : e.message
+    msg.error = assistantError(e)
   } finally {
     msg.loading = false
     busy.value = false

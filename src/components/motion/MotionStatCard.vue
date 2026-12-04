@@ -179,6 +179,8 @@ function loop(now) {
     bigEl.value.textContent = `${fmt}${props.unit}`
   }
   if (deltaEl.value) {
+    // 서버가 증감률을 주지 않은 구간은 숨긴다 (0%나 추정값을 만들지 않는다)
+    deltaEl.value.style.visibility = props.ranges[activeIdx.value]?.delta == null ? 'hidden' : 'visible'
     const dNum = dv.x
     const sign = dNum >= 0 ? '+' : ''
     deltaEl.value.textContent = `${sign}${dNum.toFixed(1)}%`

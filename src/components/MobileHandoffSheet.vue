@@ -30,10 +30,11 @@ watch(
   },
 )
 
+// PC 주소로 보낸다: 휴대폰에서 열면 router가 같은 내용의 모바일 화면으로 바꾼다
 const deepLink = computed(() => {
   if (!props.item) return ''
-  const q = props.item.kind === 'pattern' ? `patternId=${props.item.id}` : `rmaId=${props.item.id}`
-  return `${window.location.origin}/m?${q}`
+  const path = props.item.kind === 'pattern' ? `/quality/patterns?patternId=${encodeURIComponent(props.item.id)}` : `/rmas/${props.item.id}/case`
+  return `${window.location.origin}${path}`
 })
 
 const headerTitle = computed(() => {
@@ -52,25 +53,25 @@ const lines = computed(() => {
   if (dept.value === 'mfg') {
     return [
       `• 대상: ${it.kind === 'pattern' ? `패턴 ${it.id} (${it.count ?? '-'}건)` : it.id} · ${part} (${defect})`,
-      `• 핵심: ${it.summary || '공정·설비 이상 신호 및 영향 Lot 확인 완료'}`,
+      `• 현황: ${it.summary || '아래 링크에서 현재 상태 확인'}`,
       '• 요청: 해당 설비 조건 점검 및 동일 Lot 봉쇄 여부 확인 부탁드립니다.',
     ]
   }
   if (dept.value === 'cs') {
     return [
       `• 고객사/건: ${it.customerName || '담당 고객사'} · ${it.kind === 'pattern' ? `패턴 ${it.id}` : it.id} (${defect})`,
-      `• 현황: ${it.summary || 'QA 원인 분석 완료 및 권장 처리방안 도출됨'}`,
-      '• 안내: 아래 링크에서 고객 회신 초안 확인 후 1차 회신 진행 부탁드립니다.',
+      `• 현황: ${it.summary || '아래 링크에서 현재 상태 확인'}`,
+      '• 요청: 아래 링크에서 상태 확인 후 고객 안내 부탁드립니다.',
     ]
   }
   return [
     `• 이슈: ${it.kind === 'pattern' ? `반복 불량 패턴 ${it.id} (${it.count ?? '-'}건)` : `${it.id} (${part} · ${defect})`}`,
-    `• 요약: ${it.summary || 'AI 원인 분석 및 시정 대책 초안 작성 완료'}`,
-    '• 요청: 링크에서 핵심 근거 및 대책안 검토·승인 부탁드립니다.',
+    `• 현황: ${it.summary || '아래 링크에서 현재 상태 확인'}`,
+    '• 요청: 링크에서 근거 확인 부탁드립니다.',
   ]
 })
 
-const fullShareText = computed(() => `${headerTitle.value}\n\n${lines.value.join('\n')}\n\nAI 상세 보기: ${deepLink.value}`)
+const fullShareText = computed(() => `${headerTitle.value}\n\n${lines.value.join('\n')}\n\n상세 보기: ${deepLink.value}`)
 
 async function doCopy() {
   try {

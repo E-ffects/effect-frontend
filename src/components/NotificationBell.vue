@@ -135,10 +135,10 @@ async function load() {
   lastUnread = data.unread
   unread.value = data.unread
   // 신규 고위험·재발 검토 요청·원인 확인 요청 알림은 토스트 (세션당 1회)
+  // 첫 불러오기(로그인·새로고침 직후)는 토스트 없이 종 숫자로만 알린다: 화면 위를 가리지 않게.
+  // 화면을 보는 동안 새로 들어온 알림만 토스트로 띄운다
   const shown = shownIds()
-  const fresh = lastMaxId == null
-    ? data.items.filter((a) => !a.read && Date.now() - new Date(a.created_at) < 86400000)
-    : (await api('/alerts', { query: { after_id: lastMaxId } })).items
+  const fresh = lastMaxId == null ? [] : (await api('/alerts', { query: { after_id: lastMaxId } })).items
   for (const a of fresh.filter((a) => TOAST_TYPES.includes(a.type) && !shown.has(a.id)).reverse()) {
     shown.add(a.id)
     toast({

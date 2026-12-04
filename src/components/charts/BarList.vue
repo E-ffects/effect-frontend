@@ -36,7 +36,7 @@ const fill = (it) => TONES[props.tone][it.value === max.value ? 0 : 1]
         @click="$emit('select', it)"
       >
         <span class="min-w-0">
-          <span class="line-clamp-2 break-keep [overflow-wrap:anywhere] text-xs leading-snug text-[#4b5260] group-hover:text-foreground">{{ it.label }}</span>
+          <span class="line-clamp-2 whitespace-pre-line break-keep [overflow-wrap:anywhere] text-xs leading-snug text-[#4b5260] group-hover:text-foreground">{{ it.label }}</span>
           <span v-if="$slots.extra" class="mt-1 flex items-center gap-1.5"><slot name="extra" :item="it" /></span>
         </span>
         <span class="h-[11px] min-w-0 overflow-hidden rounded bg-chart-track">
